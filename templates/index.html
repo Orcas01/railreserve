@@ -3,22 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RailReserve DBMS | Railway Reservation Management System</title>
+  <link rel="icon" href="/static/assets/mark.svg">
+  <title>RailReserve | {{ "Admin" if admin else "Passenger" }} portal</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
+<body data-role="{{ g.account.role }}">
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <span class="brand-badge" aria-hidden="true">RR</span>
+        <a href="/" aria-label="RailReserve home"><img width="48" height="42" src="/static/assets/mark.svg" alt=""></a>
         <div>
-          <h1>Railway Reservation Management System</h1>
-          <p class="subtitle">DBMS Mini Project (1BCS303) &bull; MySQL 3NF &bull; Live CRUD &amp; SQL Explorer</p>
+          <h1>RailReserve</h1>
+          <p class="subtitle">{{ "Administrator" if admin else g.account.full_name }}</p>
         </div>
       </div>
-      <div id="db-status-pill" class="status-pill status-checking" role="status" aria-live="polite">
-        Checking MySQL...
-      </div>
+      {% if admin %}
+      <div id="db-status-pill" class="status-pill status-checking" role="status" aria-live="polite">Checking MySQL...</div>
+      {% endif %}
+      <form action="/logout" method="post">
+        <input type="hidden" name="token" value="{{ session.logout_token }}">
+        <button class="btn btn-secondary">Log out</button>
+      </form>
     </div>
   </header>
 
@@ -26,9 +31,11 @@
     <div class="container nav-row">
       <button type="button" class="nav-btn" data-view="book" aria-current="page">Book Ticket</button>
       <button type="button" class="nav-btn" data-view="pnr">PNR &amp; Cancel</button>
+{% if admin %}
       <button type="button" class="nav-btn" data-view="manage">Manage Data (CRUD)</button>
       <button type="button" class="nav-btn" data-view="schema">ER Diagram &amp; 3NF</button>
       <button type="button" class="nav-btn" data-view="sqllab">SQL Reports</button>
+{% endif %}
     </div>
   </nav>
 
@@ -39,6 +46,7 @@
       <button type="button" id="alert-close" class="alert-close" aria-label="Dismiss message">&times;</button>
     </div>
 
+{% if admin %}
     <!-- Summary KPI Strip -->
     <section class="stats-grid" aria-label="Database summary metrics">
       <article class="stat-card">
@@ -63,6 +71,7 @@
       </article>
     </section>
 
+{% endif %}
     <!-- VIEW 1: SEARCH & BOOK -->
     <section id="view-book" class="view-section">
       <div class="card">
@@ -155,6 +164,7 @@
             <button type="submit" class="btn btn-primary">Check PNR</button>
           </form>
         </search>
+{% if admin %}
         <div class="sample-pnrs">
           <span class="muted">Sample PNRs:</span>
           <button type="button" class="chip-btn" data-pnr="PNR1002001">PNR1002001</button>
@@ -162,12 +172,13 @@
           <button type="button" class="chip-btn" data-pnr="PNR1002006">PNR1002006 (Cancelled)</button>
         </div>
 
+{% endif %}
         <div id="pnr-result-box" class="ticket-card" hidden></div>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <h3 id="recent-bookings-title">All Bookings History</h3>
+          <h3 id="recent-bookings-title">{{ "All bookings" if admin else "My bookings" }}</h3>
           <div class="inline-controls">
             <label for="booking-status-filter" class="sr-only">Filter by booking status</label>
             <select id="booking-status-filter">
@@ -198,6 +209,7 @@
       </div>
     </section>
 
+{% if admin %}
     <!-- VIEW 3: MANAGE DATA (FULL CRUD) -->
     <section id="view-manage" class="view-section" hidden>
       <div class="card">
@@ -432,6 +444,7 @@
         </div>
       </div>
     </section>
+{% endif %}
   </main>
 
   <!-- MODAL 1: BOOK TICKET -->
@@ -444,6 +457,7 @@
       <input type="hidden" id="book-schedule-id">
       <div id="book-summary-box" class="summary-strip"></div>
 
+{% if admin %}
       <div class="field">
         <label for="book-passenger-mode">Passenger Selection</label>
         <select id="book-passenger-mode">
@@ -487,13 +501,14 @@
         </div>
       </fieldset>
 
+{% endif %}
       <div class="two-col">
         <div class="field">
           <label for="book-seats">Seats (1–6)</label>
           <input type="number" id="book-seats" min="1" max="6" value="1" required>
         </div>
         <div class="field">
-          <label for="book-payment-mode">Payment Mode</label>
+          <label for="book-payment-mode">Payment method (simulated)</label>
           <select id="book-payment-mode" required>
             <option value="UPI">UPI</option>
             <option value="Credit Card">Credit Card</option>
@@ -530,6 +545,7 @@
     </div>
   </dialog>
 
+{% if admin %}
   <!-- MODAL 3: CRUD CREATE / EDIT -->
   <dialog id="crud-dialog" aria-labelledby="crud-dialog-title">
     <div class="dialog-header">
@@ -546,6 +562,7 @@
     </form>
   </dialog>
 
+{% endif %}
   <!-- MODAL 4: CONFIRM ACTION (DELETE / CANCEL) -->
   <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title">
     <div class="dialog-header">

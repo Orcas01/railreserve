@@ -1,0 +1,82 @@
+<section class="wrap planner" id="plan" aria-label="Plan your journey" data-passenger="{{ passenger_url }}">
+  <form id="find" role="search" aria-label="Find trains">
+    {% for field, label in [('from','From'),('to','To')] %}
+    <div class="station-input">
+      <label for="trip-{{ field }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>{{ label }} <span class="station-code"></span>
+      </label>
+      <input type="text" role="combobox" aria-controls="{{field}}-list" aria-expanded="false" aria-autocomplete="list" id="trip-{{ field }}" autocomplete="off" placeholder="City or station" spellcheck="false">
+      <ul id="{{field}}-list" role="listbox" aria-label="{{ label }} station" hidden></ul>
+    </div>
+    {% if loop.first %}
+    <button class="swap" type="button" aria-label="Swap stations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4"/></svg></button>
+    {% endif %}
+    {% endfor %}
+    <div class="date-box">
+      <label for="trip-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 11h18"/></svg>Travel date</label>
+      <input type="date" id="trip-date" required>
+    </div>
+    <div>
+      <label for="trip-class"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 4 13h12M9 13h10m-8 4v4m6-4v4"/></svg>Class</label>
+      <select id="trip-class">
+        <option value="">All classes</option>
+        <option value="SL">Sleeper</option><option value="3A">AC 3 Tier</option>
+        <option value="2A">AC 2 Tier</option><option value="1A">First AC</option><option value="CC">AC Chair Car</option>
+      </select>
+    </div>
+    <div>
+      <label for="trip-seats"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2q0-6 7-6t7 6v2m0-18a4 4 0 0 1 0 8m2 3q4 1 4 7"/></svg>Passengers</label>
+      <select id="trip-seats">{% for n in range(1,7) %}<option value="{{n}}">{{n}} {{ 'seat' if n == 1 else 'seats' }}</option>{% endfor %}</select>
+    </div>
+    <button type="submit" class="button search-go" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.4"/><path d="m16 16 5 5"/></svg>Search trains</button>
+  </form>
+  <p id="search-error" role="alert"></p>
+  <div id="matches" hidden>
+    <div class="section-head"><h2 tabindex="-1" id="matches-heading">Search results</h2><button id="close-results" class="text-btn">Clear results</button></div>
+    <div id="found"></div>
+  </div>
+</section>
+<section class="wrap departures" id="departures" aria-labelledby="departure-title">
+  <div class="section-head">
+    <h2 id="departure-title">Upcoming departures</h2>
+    <div class="refresh"><span id="last-update"></span>
+      <button class="text-btn" id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6m6-1a8 8 0 1 0-1 6"/></svg>Refresh</button>
+    </div>
+  </div>
+  <div class="board">
+    <div class="board-top">
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="16" rx="4"/><path d="M5 6h14M5 12h14M8 18l-3 4m11-4 3 4M7 21h10M9 15h.4m5.2 0h.4"/></svg><span id="board-label">Departures</span></div>
+      <select id="board-day" aria-label="Departure date" hidden></select>
+    </div>
+    <p id="board-notice" hidden>No upcoming departures are scheduled. These route times are for reference. Select a train to see its route.</p>
+    <div class="display-row board-head" aria-hidden="true"><span>Time · IST</span><span>Train no.</span><span>Train</span><span>From</span><span>To</span><span>Status</span></div>
+    <div id="departing" aria-live="polite"><p>Loading departures…</p></div>
+    <button class="all-trains" hidden>Show all trains</button>
+  </div>
+</section>
+<section class="explore" id="routes" aria-labelledby="routes-title">
+  <div class="wrap">
+    <div class="section-head"><h2 id="routes-title">Explore routes</h2>
+      <div class="directions">
+        <button id="previous" aria-label="Previous route">←</button>
+        <span id="route-number"></span>
+        <button id="next" aria-label="Next route">→</button>
+      </div>
+    </div>
+    <div class="network" hidden>
+      <div class="destination">
+        <img id="city-photo" alt="" loading="lazy">
+        <div class="journey" aria-live="polite">
+          <p id="route-name"></p><h3 id="route-heading"></h3>
+          <div class="route-options"><span id="route-fare"></span><button id="route-search" class="button">Find trains <span aria-hidden="true">→</span></button></div>
+        </div>
+      </div>
+      <div class="map">
+        <div class="map-title"><h3>Route map</h3><span>Choose a line</span></div>
+        <svg id="network" viewBox="0 0 480 310" role="group" aria-label="Interactive rail connections, schematic map"></svg>
+        <label class="map-picker">Route<select id="route-picker"></select></label>
+      </div>
+    </div>
+    <p id="map-error" hidden>Route information is unavailable. Refresh the departure board to try again.</p>
+  </div>
+</section>

@@ -1,5 +1,6 @@
 /* Railway Reservation Management System - Frontend Controller */
 
+const isAdmin = document.body.dataset.role === "admin";
 const state = {
   stations: [],
   trains: [],
@@ -20,6 +21,7 @@ async function apiFetch(url, options = {}) {
     ...options,
   });
   const payload = await res.json().catch(() => ({}));
+  if (res.status === 401) location.replace("/login");
   if (!res.ok) {
     throw new Error(payload.error || `Request failed (${res.status})`);
   }
@@ -98,6 +100,7 @@ function confirmAction(title, message, okLabel = "Confirm") {
 // Data Loaders
 // ---------------------------------------------------------------------------
 async function checkDbStatus() {
+  if (!isAdmin) return;
   const pill = document.getElementById("db-status-pill");
   try {
     await apiFetch("/api/health");
@@ -111,6 +114,7 @@ async function checkDbStatus() {
 }
 
 async function loadStats() {
+  if (!isAdmin) return;
   try {
     const s = await apiFetch("/api/stats");
     document.getElementById("stat-stations").textContent = s.total_stations;
@@ -126,8 +130,8 @@ async function loadStats() {
 async function loadMasterData() {
   const [stations, trains, passengers] = await Promise.all([
     apiFetch("/api/stations"),
-    apiFetch("/api/trains"),
-    apiFetch("/api/passengers"),
+    isAdmin ? apiFetch("/api/trains") : [],
+    isAdmin ? apiFetch("/api/passengers") : [],
   ]);
   state.stations = stations;
   state.trains = trains;
@@ -166,6 +170,10 @@ async function searchSchedules(params = {}) {
   renderSchedulesTable(rows);
 }
 
+function hasDeparted(row) {
+  return Date.parse(row.journey_date + "T" + row.departure_time + "+05:30") <= Date.now();
+}
+
 function renderSchedulesTable(rows) {
   const tbody = document.getElementById("schedules-tbody");
   document.getElementById("schedules-count").textContent = `${rows.length} schedule(s)`;
@@ -176,7 +184,8 @@ function renderSchedulesTable(rows) {
 
   tbody.innerHTML = rows
     .map((r) => {
-      const canBook = r.available_seats > 0 && r.status !== "Cancelled";
+      const departed = hasDeparted(r);
+      const canBook = r.available_seats > 0 && r.status !== "Cancelled" && !departed;
       return `
         <tr>
           <td><strong>${escapeHtml(r.train_number)}</strong><br><span class="muted">${escapeHtml(r.train_name)} (${escapeHtml(r.train_type)})</span></td>
@@ -189,7 +198,7 @@ function renderSchedulesTable(rows) {
           <td>${statusBadge(r.status)}</td>
           <td>
             <button type="button" class="btn btn-primary btn-sm book-btn" data-schedule-id="${r.schedule_id}" ${canBook ? "" : "disabled"}>
-              Book
+              ${departed ? "Departed" : "Book"}
             </button>
           </td>
         </tr>
@@ -210,13 +219,15 @@ function openBookingDialog(scheduleId) {
     Fare: <strong>Rs ${Number(s.base_fare).toFixed(2)} / seat</strong> &bull; Available: <strong>${s.available_seats}</strong>
   `;
 
-  const pSelect = document.getElementById("book-passenger-id");
-  pSelect.innerHTML = state.passengers
-    .map((p) => `<option value="${p.passenger_id}">${escapeHtml(p.full_name)} (${escapeHtml(p.phone)})</option>`)
-    .join("");
+  if (isAdmin) {
+    const pSelect = document.getElementById("book-passenger-id");
+    pSelect.innerHTML = state.passengers
+      .map((p) => `<option value="${p.passenger_id}">${escapeHtml(p.full_name)} (${escapeHtml(p.phone)})</option>`)
+      .join("");
 
-  document.getElementById("book-passenger-mode").value = state.passengers.length ? "existing" : "new";
-  togglePassengerMode();
+    document.getElementById("book-passenger-mode").value = state.passengers.length ? "existing" : "new";
+    togglePassengerMode();
+  }
 
   const seatsInput = document.getElementById("book-seats");
   seatsInput.value = 1;
@@ -229,7 +240,7 @@ function openBookingDialog(scheduleId) {
 }
 
 function togglePassengerMode() {
-  const mode = document.getElementById("book-passenger-mode").value;
+  const mode = document.getElementById("book-passenger-mode")?.value;
   const existingWrap = document.getElementById("existing-passenger-wrap");
   const newWrap = document.getElementById("new-passenger-wrap");
   if (mode === "new") {
@@ -295,6 +306,7 @@ async function lookupPnr(pnr) {
         <div class="ticket-kv"><span>Total Fare</span><strong>Rs ${Number(t.total_fare).toFixed(2)} (${escapeHtml(t.payment_mode)})</strong></div>
       </div>
       <div class="actions-cell">
+        <button type="button" class="btn btn-secondary open-ticket">View e-ticket</button>
         ${
           t.booking_status !== "Cancelled"
             ? `<button type="button" class="btn btn-danger btn-sm cancel-pnr-btn" data-pnr="${escapeHtml(t.pnr_number)}">Cancel Ticket &amp; Refund</button>`
@@ -302,6 +314,7 @@ async function lookupPnr(pnr) {
         }
       </div>
     `;
+    box.querySelector(".open-ticket").addEventListener("click", () => showTicketModal(t));
   } catch (err) {
     box.hidden = true;
     showAlert(err.message);
@@ -767,6 +780,38 @@ function switchView(viewName) {
   if (viewName === "sqllab" && !state.reportQueries.length) loadReportQueries();
 }
 
+function resumeJourney() {
+  const intent = new URLSearchParams(location.hash.slice(1));
+  if (!intent.has("bookings") && !intent.has("pnr") && !intent.has("schedule")) return;
+  history.replaceState(null, "", location.pathname);
+  if (intent.has("bookings") || intent.has("pnr")) {
+    switchView("pnr");
+    const pnr = intent.get("pnr");
+    if (pnr && /^[A-Z0-9]{1,12}$/i.test(pnr)) {
+      document.getElementById("pnr-input").value = pnr;
+      lookupPnr(pnr);
+    }
+    return;
+  }
+
+  // Recheck inventory after login, then open the existing confirmation dialog.
+  const row = state.schedules.find(s => s.schedule_id === Number(intent.get("schedule")));
+  const count = Number(intent.get("seats"));
+  if (!row || !Number.isInteger(count) || count < 1 || count > 6 || row.available_seats < count ||
+      row.status === "Cancelled" || hasDeparted(row)) {
+    showAlert("That departure is no longer available. Please choose another train.");
+    return;
+  }
+  document.getElementById("search-source").value = row.source_station_id;
+  document.getElementById("search-dest").value = row.destination_station_id;
+  document.getElementById("search-date").value = row.journey_date;
+  document.getElementById("search-class").value = row.class_code;
+  renderSchedulesTable([row]);
+  openBookingDialog(row.schedule_id);
+  document.getElementById("book-seats").value = count;
+  updateBookingFare();
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   setupDialogLightDismiss();
 
@@ -807,7 +852,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   // Booking dialog events
-  document.getElementById("book-passenger-mode").addEventListener("change", togglePassengerMode);
+  document.getElementById("book-passenger-mode")?.addEventListener("change", togglePassengerMode);
   document.getElementById("book-seats").addEventListener("input", updateBookingFare);
   document.getElementById("booking-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -817,7 +862,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     submitBtn.disabled = true;
 
     try {
-      const mode = document.getElementById("book-passenger-mode").value;
+      const mode = document.getElementById("book-passenger-mode")?.value;
       const body = {
         schedule_id: document.getElementById("book-schedule-id").value,
         seats_booked: document.getElementById("book-seats").value,
@@ -825,7 +870,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       };
       if (mode === "existing") {
         body.passenger_id = document.getElementById("book-passenger-id").value;
-      } else {
+      } else if (mode === "new") {
         body.new_passenger = {
           full_name: document.getElementById("new-p-name").value,
           age: document.getElementById("new-p-age").value,
@@ -859,7 +904,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     lookupPnr(document.getElementById("pnr-input").value);
   });
 
-  document.querySelector(".sample-pnrs").addEventListener("click", (e) => {
+  document.querySelector(".sample-pnrs")?.addEventListener("click", (e) => {
     const chip = e.target.closest(".chip-btn");
     if (!chip) return;
     document.getElementById("pnr-input").value = chip.dataset.pnr;
@@ -886,35 +931,46 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadBookings(e.target.value);
   });
 
-  // CRUD events
-  for (const btn of document.querySelectorAll(".subnav-btn")) {
-    btn.addEventListener("click", () => {
-      state.activeEntity = btn.dataset.entity;
-      for (const b of document.querySelectorAll(".subnav-btn")) {
-        b.setAttribute("aria-pressed", String(b === btn));
-      }
-      renderCrudTable();
+  if (isAdmin) {
+    // CRUD events
+    for (const btn of document.querySelectorAll(".subnav-btn")) {
+      btn.addEventListener("click", () => {
+        state.activeEntity = btn.dataset.entity;
+        for (const b of document.querySelectorAll(".subnav-btn")) {
+          b.setAttribute("aria-pressed", String(b === btn));
+        }
+        renderCrudTable();
+      });
+    }
+
+    document.getElementById("crud-add-btn").addEventListener("click", () => openCrudModal("create"));
+    document.getElementById("crud-secondary-btn").addEventListener("click", () => openCrudModal("add-class"));
+    document.getElementById("crud-form").addEventListener("submit", submitCrudForm);
+
+    document.getElementById("crud-tbody").addEventListener("click", (e) => {
+      const editBtn = e.target.closest(".crud-edit");
+      const delBtn = e.target.closest(".crud-del");
+      if (editBtn) openCrudModal("edit", Number(editBtn.dataset.id));
+      if (delBtn) handleCrudDelete(Number(delBtn.dataset.id), delBtn.dataset.label);
+    });
+
+    // SQL Lab events
+    document.getElementById("sql-query-buttons").addEventListener("click", (e) => {
+      const btn = e.target.closest(".sql-pick-btn");
+      if (btn) runReportQuery(btn.dataset.queryKey);
     });
   }
 
-  document.getElementById("crud-add-btn").addEventListener("click", () => openCrudModal("create"));
-  document.getElementById("crud-secondary-btn").addEventListener("click", () => openCrudModal("add-class"));
-  document.getElementById("crud-form").addEventListener("submit", submitCrudForm);
-
-  document.getElementById("crud-tbody").addEventListener("click", (e) => {
-    const editBtn = e.target.closest(".crud-edit");
-    const delBtn = e.target.closest(".crud-del");
-    if (editBtn) openCrudModal("edit", Number(editBtn.dataset.id));
-    if (delBtn) handleCrudDelete(Number(delBtn.dataset.id), delBtn.dataset.label);
-  });
-
-  // SQL Lab events
-  document.getElementById("sql-query-buttons").addEventListener("click", (e) => {
-    const btn = e.target.closest(".sql-pick-btn");
-    if (btn) runReportQuery(btn.dataset.queryKey);
-  });
-
   // Initial load
-  await checkDbStatus();
-  await Promise.all([loadStats(), loadMasterData(), searchSchedules()]);
+  try {
+    await checkDbStatus();
+    await Promise.all([loadStats(), loadMasterData(), searchSchedules()]);
+    resumeJourney();
+  } catch (err) {
+    showAlert(err.message);
+  }
+});
+
+window.addEventListener("pageshow", event => {
+  if (event.persisted) location.reload();
 });

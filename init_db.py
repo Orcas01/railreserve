@@ -12,6 +12,7 @@ BASE_DIR = Path(__file__).resolve().parent
 SQL_FILES = [
     BASE_DIR / "sql" / "01_schema.sql",
     BASE_DIR / "sql" / "02_seed_data.sql",
+    BASE_DIR / "sql" / "04_auth.sql",
 ]
 
 

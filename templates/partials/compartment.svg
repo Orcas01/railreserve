@@ -1,0 +1,46 @@
+<svg viewBox="0 0 540 286" aria-hidden="true" fill="none">
+  <defs>
+    <linearGradient id="interior" x2="0" y2="1"><stop stop-color="#eff6fb"/><stop offset="1" stop-color="#aec1ce"/></linearGradient>
+    <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#88c8ec"/><stop offset="1" stop-color="#f1faf7"/></linearGradient>
+    <g id="berth">
+      <path d="M0 0h135l-68 44H-99Z" fill="#7ca5bd"/>
+      <path d="M0 0h135l-68 44H-99Z" fill="currentColor" opacity=".55"/>
+      <path d="M-99 44H67v14H-99Z" fill="currentColor"/>
+      <path d="M67 44 135 0v13L67 58Z" fill="#14284b"/>
+      <path d="M-97 44H66" stroke="#fff" opacity=".5" stroke-width="2"/>
+      <path d="M116-10 64 25v18m48-48v12" stroke="#5a7284" stroke-width="4" stroke-linejoin="round"/>
+    </g>
+    <g id="chair">
+      <path d="M32 104v18M75 104v18" stroke="#152842" stroke-width="10"/>
+      <rect width="92" height="96" rx="17" fill="currentColor" stroke="#14284b" stroke-width="3"/>
+      <rect x="6" y="6" width="80" height="68" rx="14" fill="#f4ffff" opacity=".14"/>
+      <path d="M22 1h49v26H22Z" fill="white"/>
+      <path d="M0 73h92l12 19v14H-8V92Z" fill="currentColor" stroke="#14284b" stroke-width="3"/>
+      <path d="M6 73h81l11 17H-2Z" fill="#fff" opacity=".22"/>
+      <path d="M-3 64v24m98-24v24" stroke="#152842" stroke-width="7"/>
+    </g>
+  </defs>
+  <path d="M83 32h374l72 222q-259 53-518 0Z" fill="#15365c" opacity=".12"/>
+  <path d="M19 245V45Q19 9 59 9h422q40 0 40 36v200" stroke="#14284b" stroke-width="9" fill="url(#interior)"/>
+  <path d="M131 37v151L23 244V45q0-31 36-31zm278 0v151l108 56V45q0-31-36-31z" fill="#86a6b9"/>
+  <path d="M131 188h278l117 56H14Z" fill="#718c9d"/>
+  <path d="M224 188h92l36 56H188Z" fill="#4f667f"/>
+  <path d="M62 14h414l-67 23H131Z" fill="#c4d7e1"/>
+  <rect x="205" y="19" width="130" height="9" rx="4.5" fill="#fffbe0"/>
+  <rect x="173" y="51" width="194" height="102" rx="11" stroke="#315173" stroke-width="8" fill="url(#glass)"/>
+  <path d="m174 125 42-33 49 20 41-26 57 28v34H176Z" fill="#7b9b9e"/>
+  <path d="m176 132 42-12 56 8 61-19 28 15v24H176Z" fill="#508075"/>
+  <path d="M270 53v98" stroke="#335169" stroke-width="5"/>
+  <g class="bars" stroke="#435977" stroke-width="3"><path d="M173 78h194M173 99h194M173 120h194M173 141h194"/></g>
+  <g class="berths">
+    {% for transform in ["translate(122 0)", "translate(418 0) scale(-1 1)"] %}
+    <g transform="{{transform}}">
+      <use href="#berth" y="161"/><use href="#berth" y="48"/><use class="middle" href="#berth" y="105"/>
+      <path d="M82 69v153m39-178v145M82 98l39-26m-39 56 39-26m-39 56 39-26m-39 56 39-26" stroke="#3b5367" stroke-width="5"/>
+      <path d="M83 69v153m39-178v145" stroke="#cfdbe5" stroke-width="2"/>
+    </g>
+    {% endfor %}
+  </g>
+  <g class="chairs">{% for x in [52,158,292,398] %}<use href="#chair" x="{{x}}" y="115"/>{% endfor %}</g>
+  <path d="M15 243h510v13H15Z" fill="#14284b"/><path d="M15 244h510" stroke="#f2c230" stroke-width="4"/>
+</svg>

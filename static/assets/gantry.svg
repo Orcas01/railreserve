@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 224" fill="none">
+  <defs>
+    <linearGradient id="enamel" x2="1" y2=".2">
+      <stop stop-color="#14284b"/><stop offset=".3" stop-color="#557692"/>
+      <stop offset=".48" stop-color="#284966"/><stop offset="1" stop-color="#0d223d"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff8c6"/><stop offset=".45" stop-color="#ffedb3" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#ffe69c" stop-opacity="0"/>
+    </radialGradient>
+    <g id="bracket" stroke="#294963" stroke-linejoin="round">
+      <path d="M37 174V7h232L37 174" stroke-width="11"/>
+      <path d="M35 120V12h147L35 120" stroke-width="6"/>
+      <path d="m37 120 57 11-4-50 50 17-4-52 56 16-8-49 57 14" stroke-width="5"/>
+      <path d="M37 120A114 114 0 0 1 151 6" stroke-width="6"/>
+      <circle cx="68" cy="40" r="21" stroke-width="5"/>
+      <path d="M14 14h36v34l-10 16H24L14 48Zm1 139h35v36H15z" fill="#355775" stroke-width="3"/>
+      <path d="M13 28h39m-39 13h39M12 158h41m-41 22h41" stroke="#698799" stroke-width="4"/>
+      <path d="M16 33h33M16 185h33" stroke="#f2c230" stroke-width="3"/>
+    </g>
+  </defs>
+  <use href="#bracket" transform="translate(7 8)" opacity=".14"/>
+  <use href="#bracket"/>
+  <ellipse cx="331" cy="132" rx="119" ry="92" fill="url(#light)"/>
+  <path stroke="#14284b" stroke-width="4" d="M331 9v70"/>
+  <rect x="316" y="6" width="30" height="16" rx="5" fill="url(#enamel)"/>
+  <rect x="318" y="65" width="26" height="25" rx="5" fill="url(#enamel)"/>
+  <path fill="#fffadb" stroke="#e7b14e" stroke-width="3" d="M300 108h62a31 23 0 1 1-62 0"/>
+  <path fill="url(#enamel)" stroke="#0d223d" stroke-width="3" d="M281 109q21-8 29-24c3-8 39-8 42 0q10 17 29 24Z"/>
+  <path stroke="#ecb83c" stroke-width="4" d="M285 108h92"/>
+  <path stroke="#14284b" stroke-width="5" stroke-linecap="round" d="M280 112h102"/>
+</svg>

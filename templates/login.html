@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ticket office | RailReserve</title>
+  <link rel="icon" href="/static/assets/mark.svg">
+  <link rel="stylesheet" href="/static/css/station.css">
+  <link rel="stylesheet" href="/static/css/office.css">
+  <script defer src="/static/js/station.js"></script>
+  <script defer src="/static/js/office.js"></script>
+</head>
+<body class="office">
+{% set passenger_url = '/portal' if session.get('account_id') else '/login?counter=passenger' %}
+{% include 'partials/header.html' %}
+<main id="main" tabindex="-1">
+  {% include 'partials/hall.html' %}
+</main>
+</body>
+</html>

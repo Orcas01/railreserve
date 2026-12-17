@@ -4,7 +4,7 @@ Covers SQL schema/seed static checks, MySQL error translation, and Flask API
 routes, input validations, and transaction commit/rollback behavior.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -72,9 +72,14 @@ class FakeConnection:
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
     flask_app.app.config["TESTING"] = True
-    return flask_app.app.test_client()
+    browser = flask_app.app.test_client()
+    account = dict(account_id=1, role="admin", passenger_id=None, auth_version=1)
+    monkeypatch.setattr(flask_app.auth, "read_account", lambda account_id: account)
+    with browser.session_transaction() as session:
+        session.update(account_id=1, version=1)
+    return browser
 
 
 # ----------------------------------------------------------------------------
@@ -137,8 +142,14 @@ def test_serialize_rows():
 # ----------------------------------------------------------------------------
 # 3. Flask Page & API Tests
 # ----------------------------------------------------------------------------
-def test_index_renders_all_sections(client):
+def test_landing(client):
     resp = client.get("/")
+    assert resp.status_code == 200
+    assert b"Book a ticket" in resp.data and b"How it works" in resp.data
+
+
+def test_portal_renders_all_sections(client):
+    resp = client.get("/portal")
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
     for section_id in ["view-book", "view-pnr", "view-manage", "view-schema", "view-sqllab"]:
@@ -218,12 +229,27 @@ def test_passenger_validation(client):
     assert res_age.status_code == 400
 
 
+def test_cannot_book_after_departure_today(client, monkeypatch):
+    def departed(sql, params, cur):
+        assert "FOR UPDATE" in sql and "departure_at" in sql
+        return [dict(status="Scheduled", available_seats=5,
+                     departure_at=datetime.now(flask_app.IST).replace(hour=0, minute=0, second=0))]
+
+    connection = FakeConnection(departed)
+    monkeypatch.setattr(flask_app, "get_connection", lambda: connection)
+    response = client.post("/api/bookings", json=dict(
+        schedule_id=1, passenger_id=1, seats_booked=1, payment_mode="UPI"))
+    assert response.status_code == 400 and "closed" in response.json["error"]
+    assert connection.rolled_back and not connection.committed
+
+
 def test_booking_overbooking_rolls_back_and_valid_booking_commits(client, monkeypatch):
     connections = []
+    departure = datetime.now(flask_app.IST) + timedelta(days=1)
 
     def handler_insufficient(sql, params, cur):
         if "FOR UPDATE" in sql:
-            return [{"schedule_id": 1, "journey_date": date.today() + timedelta(days=1), "available_seats": 1, "status": "Scheduled", "base_fare": Decimal("1000.00")}]
+            return [{"schedule_id": 1, "departure_at": departure, "available_seats": 1, "status": "Scheduled", "base_fare": Decimal("1000.00")}]
         return []
 
     def make_conn_insufficient():
@@ -245,7 +271,7 @@ def test_booking_overbooking_rolls_back_and_valid_booking_commits(client, monkey
     # Now test successful atomic booking
     def handler_ok(sql, params, cur):
         if "FOR UPDATE" in sql:
-            return [{"schedule_id": 1, "journey_date": date.today() + timedelta(days=1), "available_seats": 5, "status": "Scheduled", "base_fare": Decimal("1000.00")}]
+            return [{"schedule_id": 1, "departure_at": departure, "available_seats": 5, "status": "Scheduled", "base_fare": Decimal("1000.00")}]
         if "SELECT passenger_id FROM passengers" in sql:
             return [{"passenger_id": 1}]
         if "UPDATE train_schedules" in sql:
@@ -306,7 +332,7 @@ def test_cancel_booking_double_cancel_guard_and_refund(client, monkeypatch):
         return []
 
     monkeypatch.setattr(flask_app, "get_connection", lambda: FakeConnection(handler_already_cancelled))
-    res_dup = client.post("/api/bookings/cancel/PNR1002006")
+    res_dup = client.post("/api/bookings/cancel/PNR1002006", json={})
     assert res_dup.status_code == 409
     assert "already been cancelled" in res_dup.get_json()["error"]
 
@@ -322,7 +348,7 @@ def test_cancel_booking_double_cancel_guard_and_refund(client, monkeypatch):
 
     conn = FakeConnection(handler_cancel_ok)
     monkeypatch.setattr(flask_app, "get_connection", lambda: conn)
-    res_ok = client.post("/api/bookings/cancel/PNR1002001")
+    res_ok = client.post("/api/bookings/cancel/PNR1002001", json={})
     assert res_ok.status_code == 200
     assert res_ok.get_json()["payment_status"] == "Refunded"
     assert any("available_seats = available_seats + %s" in s for s in executed_sqls)

@@ -1,0 +1,29 @@
+<svg viewBox="0 0 1440 144" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" width="100%" height="100%">
+  <defs>
+    <pattern id="city" patternUnits="userSpaceOnUse" width="180" height="120">
+      <path fill="#c4d5dd" d="M0 120V55h18v23h10V34h23v26h7V15h18v32h25v28h22V59h9V38h25v41h10V62h13v58z"/>
+      <path stroke="#fff" opacity=".6" stroke-width="7" stroke-dasharray="4" d="M66 20v63M37 38v66m55-50v54m54-64v57"/>
+    </pattern>
+    <pattern id="viaduct" width="92" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 0h92v40h-7C78 4 14 4 7 40H0Z" fill="#14284b"/>
+    </pattern>
+    <g id="car"><rect width="144" height="25" rx="4" fill="#14284b"/><path stroke="#f2c230" stroke-width="8" stroke-dasharray="11 4" d="M12 10h120"/><path stroke="#14284b" stroke-width="5" d="M12 26h14m90 0h14"/></g>
+    <g id="pylon" stroke="#14284b" fill="none"><path stroke-width="4" d="M0 0v-80m-5 13h45L0-53"/><path stroke-width="1.4" d="M25-67Q155-32 285-67M34-55h260"/></g>
+  </defs>
+  <rect width="1440" height="118" y="21" fill="url(#city)"/>
+  <circle cx="1110" cy="75" r="62" fill="#f2c230"/>
+  <path d="M0 84 70 63l47 26 73-19 82 24 102-15 108 20 69-9 181-13 52 18 73-25 86 21 60-4 31-17 90 32 62-21 28 9 77-27 99 12v62H0z" fill="#819eaf"/>
+  <g fill="#14284b">
+    <path d="M0 80 120 34l123 46h-21v5H40v34H0zM59 71v-9l60-22 61 22v9z" fill-rule="evenodd"/>
+    <path d="M112 22h16v13h-16zM90 76h6v44h-6zm97 0h6v44h-6zM1256 117V62h-25l69-37h65l75 36v58z"/>
+    <path fill="#fff3cd" d="M1290 70h30v21h-30zm56 0h30v21h-30zm56 0h30v21h-30z"/>
+  </g>
+  {% for x in [252,512,772,1032] %}<use href="#pylon" x="{{x}}" y="115"/>{% endfor %}
+  <g transform="translate(402 88)">
+    <path fill="#14284b" d="M-136 25q30-25 46-25h88v25z"/><path fill="#f2c230" d="m-117 15 16-10h30v10zm60-10h44v9h-44z"/>
+    {% for i in range(5) %}<use href="#car" x="{{i*146}}"/>{% endfor %}
+    <path d="M609 0l13-14-20-10h36" fill="none" stroke="#14284b" stroke-width="3"/>
+  </g>
+  <path stroke="#14284b" stroke-width="6" d="M0 119h1440"/>
+  <path fill="url(#viaduct)" d="M0 121h1440v23H0z"/>
+</svg>

@@ -7,16 +7,19 @@ JOINs, aggregates, subqueries, constraints, and ACID transactions.
 import os
 import re
 import secrets
-from datetime import date, datetime
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, g, jsonify, redirect, render_template, request, session, url_for
 from mysql.connector import Error as MySQLError
 
+import auth
 from db import DatabaseError, get_connection, serialize_rows, translate_mysql_error
 
 app = Flask(__name__)
+auth.configure(app)
 
+IST = timezone(timedelta(hours=5, minutes=30))
 VALID_TRAIN_TYPES = {"Rajdhani", "Shatabdi", "Express", "Superfast", "Local"}
 VALID_CLASSES = {"SL", "3A", "2A", "1A", "CC"}
 VALID_SCHEDULE_STATUS = {"Scheduled", "Delayed", "Cancelled"}
@@ -272,7 +275,21 @@ def run_write(sql: str, params: tuple = ()) -> tuple[int, int]:
 # ----------------------------------------------------------------------------
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("landing.html", contact=os.getenv(
+        "CONTACT_URL", "https://github.com/sarthakk-10/railreserve/issues"
+    ))
+
+
+@app.route("/login")
+def login():
+    if session.get("account_id") and "counter" not in request.args:
+        return redirect(url_for("portal"))
+    return render_template("login.html")
+
+
+@app.route("/portal")
+def portal():
+    return render_template("index.html", admin=g.account["role"] == "admin")
 
 
 @app.route("/api/health")
@@ -577,15 +594,46 @@ def create_train_class():
 @app.route("/api/schedules", methods=["GET"])
 @api_handler
 def list_schedules():
-    source_id = request.args.get("source_id")
-    destination_id = request.args.get("destination_id")
-    journey_date = request.args.get("journey_date")
-    class_code = request.args.get("class_code")
-    only_available = request.args.get("only_available") == "true"
+    return jsonify(schedule_rows(request.args))
+
+
+@app.get("/api/timetable")
+def timetable():
+    """Public trip planning uses railway data only. Bookings stay behind authentication."""
+    now = datetime.now(IST)
+    try:
+        stations = run_query(
+            "SELECT station_id, station_code, station_name, city FROM stations ORDER BY city"
+        )
+        routes = run_query("""
+            SELECT t.train_id, t.train_number, t.train_name, t.source_station_id,
+                   t.destination_station_id, t.departure_time, t.arrival_time,
+                   MIN(tc.base_fare) AS starting_fare
+            FROM trains t JOIN train_classes tc ON tc.train_id = t.train_id
+            GROUP BY t.train_id, t.train_number, t.train_name, t.source_station_id,
+                     t.destination_station_id, t.departure_time, t.arrival_time
+            ORDER BY t.train_number
+        """)
+        departures = schedule_rows({}, upcoming=now)
+    except (DatabaseError, MySQLError):
+        return jsonify(error="Timetable unavailable. Try again shortly."), 503
+    return jsonify(stations=stations, routes=routes, departures=departures,
+                   today=now.date().isoformat(), updated=now.isoformat())
+
+
+def schedule_rows(filters, upcoming=None):
+    source_id = filters.get("source_id")
+    destination_id = filters.get("destination_id")
+    journey_date = filters.get("journey_date")
+    class_code = filters.get("class_code")
+    only_available = filters.get("only_available") == "true"
 
     conditions = ["1=1"]
     params = []
 
+    if upcoming:
+        conditions.append("(ts.journey_date > %s OR (ts.journey_date = %s AND t.departure_time > %s))")
+        params.extend([upcoming.date(), upcoming.date(), upcoming.strftime("%H:%M:%S")])
     if source_id:
         conditions.append("t.source_station_id = %s")
         params.append(parse_positive_int(source_id, "Source station"))
@@ -631,8 +679,7 @@ def list_schedules():
         WHERE {' AND '.join(conditions)}
         ORDER BY ts.journey_date ASC, t.departure_time ASC
     """
-    rows = run_query(sql, tuple(params))
-    return jsonify(rows)
+    return run_query(sql, tuple(params))
 
 
 @app.route("/api/schedules", methods=["POST"])
@@ -649,7 +696,7 @@ def create_schedule():
         j_date = datetime.strptime(journey_date_str, "%Y-%m-%d").date()
     except ValueError as exc:
         raise ValueError("journey_date must be in YYYY-MM-DD format.") from exc
-    if j_date < date.today():
+    if j_date < datetime.now(IST).date():
         raise ValueError("Cannot create a schedule for a past date.")
 
     cls_row = run_query(
@@ -845,28 +892,33 @@ PNR_DETAILS_SQL = """
 """
 
 
+def booking_scope(pnr):
+    """Apply the same ownership test to lookup and locked cancellation reads."""
+    if g.account["role"] == "passenger":
+        return "b.pnr_number = %s AND b.passenger_id = %s", (pnr, g.account["passenger_id"])
+    return "b.pnr_number = %s", (pnr,)
+
+
 @app.route("/api/bookings", methods=["GET"])
 @api_handler
 def list_bookings():
-    status = request.args.get("status")
-    if status:
-        rows = run_query(
-            PNR_DETAILS_SQL + " WHERE b.booking_status = %s ORDER BY b.booking_id DESC",
-            (status.strip(),),
-        )
-    else:
-        rows = run_query(PNR_DETAILS_SQL + " ORDER BY b.booking_id DESC")
+    clauses, params = [], []
+    if g.account["role"] == "passenger":
+        clauses.append("b.passenger_id = %s")
+        params.append(g.account["passenger_id"])
+    if status := request.args.get("status"):
+        clauses.append("b.booking_status = %s")
+        params.append(status.strip())
+    where = " WHERE " + " AND ".join(clauses) if clauses else ""
+    rows = run_query(PNR_DETAILS_SQL + where + " ORDER BY b.booking_id DESC", tuple(params))
     return jsonify(rows)
 
 
 @app.route("/api/bookings/pnr/<string:pnr>", methods=["GET"])
 @api_handler
 def lookup_pnr(pnr: str):
-    row = run_query(
-        PNR_DETAILS_SQL + " WHERE b.pnr_number = %s",
-        (pnr.strip().upper(),),
-        fetch="one",
-    )
+    condition, params = booking_scope(pnr.strip().upper())
+    row = run_query(PNR_DETAILS_SQL + " WHERE " + condition, params, fetch="one")
     if not row:
         return jsonify({"error": f"No ticket found with PNR '{pnr.strip().upper()}'."}), 404
     return jsonify(row)
@@ -891,6 +943,10 @@ def create_booking():
 
     passenger_id = data.get("passenger_id")
     new_passenger = data.get("new_passenger")
+    if g.account["role"] == "passenger":
+        if new_passenger or (passenger_id and str(passenger_id) != str(g.account["passenger_id"])):
+            return jsonify(error="You can only book for your own account."), 403
+        passenger_id = g.account["passenger_id"]
     if not passenger_id and not new_passenger:
         raise ValueError("Select an existing passenger or enter new passenger details.")
 
@@ -913,9 +969,11 @@ def create_booking():
         # Lock the schedule row so two concurrent users cannot overbook
         cursor.execute(
             """
-            SELECT ts.schedule_id, ts.journey_date, ts.available_seats, ts.status, tc.base_fare
+            SELECT ts.schedule_id, ts.available_seats, ts.status, tc.base_fare,
+                   TIMESTAMP(ts.journey_date, t.departure_time) AS departure_at
             FROM train_schedules ts
             INNER JOIN train_classes tc ON ts.class_id = tc.class_id
+            INNER JOIN trains t ON ts.train_id = t.train_id
             WHERE ts.schedule_id = %s
             FOR UPDATE
             """,
@@ -926,8 +984,8 @@ def create_booking():
             raise DatabaseError("Selected train schedule does not exist.", 404)
         if schedule["status"] == "Cancelled":
             raise DatabaseError("Cannot book seats on a cancelled train schedule.", 400)
-        if schedule["journey_date"] < date.today():
-            raise DatabaseError("Cannot book tickets for a past journey date.", 400)
+        if schedule["departure_at"].replace(tzinfo=IST) <= datetime.now(IST):
+            raise DatabaseError("Booking has closed for this departure. Choose another train.", 400)
         if schedule["available_seats"] < seats_booked:
             raise DatabaseError(
                 f"Only {schedule['available_seats']} seat(s) available; requested {seats_booked}.",
@@ -998,14 +1056,10 @@ def cancel_booking(pnr: str):
         conn.start_transaction()
         cursor = conn.cursor(dictionary=True)
 
+        condition, params = booking_scope(clean_pnr)
         cursor.execute(
-            """
-            SELECT booking_id, schedule_id, seats_booked, booking_status
-            FROM bookings
-            WHERE pnr_number = %s
-            FOR UPDATE
-            """,
-            (clean_pnr,),
+            "SELECT booking_id, schedule_id, seats_booked, booking_status "
+            "FROM bookings b WHERE " + condition + " FOR UPDATE", params,
         )
         booking = cursor.fetchone()
         if not booking:
@@ -1032,7 +1086,7 @@ def cancel_booking(pnr: str):
     finally:
         conn.close()
 
-    updated = run_query(PNR_DETAILS_SQL + " WHERE b.pnr_number = %s", (clean_pnr,), fetch="one")
+    updated = run_query(PNR_DETAILS_SQL + " WHERE " + condition, params, fetch="one")
     return jsonify(updated)
 
 
@@ -1080,5 +1134,5 @@ def run_report_query(key: str):
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "5000"))
-    debug = os.getenv("FLASK_DEBUG", "true").lower() == "true"
-    app.run(host="0.0.0.0", port=port, debug=debug)
+    debug = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    app.run(host="127.0.0.1", port=port, debug=debug)

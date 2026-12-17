@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RailReserve | Train tickets</title>
+  <link rel="icon" href="/static/assets/mark.svg">
+  <link rel="preload" href="/static/assets/fonts/barlow-800.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/static/css/station.css">
+  <link rel="stylesheet" href="/static/css/planner.css">
+  <link rel="stylesheet" href="/static/css/office.css">
+  <script defer src="/static/js/station.js"></script>
+  <script defer src="/static/js/planner.js"></script>
+</head>
+<body>
+{% set passenger_url = '/portal' if session.get('account_id') else '/login?counter=passenger' %}
+{% include 'partials/header.html' %}
+<main id="main">
+  <section class="hero" aria-labelledby="intro">
+    <div class="scene" role="img" aria-label="A white and blue express train waits beside a red signal at Platform 1.">
+      {% include 'partials/station.svg' %}
+      <div class="train">{% include 'partials/train.html' %}</div>
+      {% include 'partials/platform.svg' %}
+    </div>
+    <div class="wrap">
+      <div class="welcome">
+        <h1 id="intro">Your journey<br>starts <span>here.<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path fill="#f2c230" d="M0 10Q80 -7 198 6l-13 2 15 3Q81 7 8 16Z"/></svg></span></h1>
+        <p>Search trains, book seats and manage your tickets in one place.</p>
+        <a class="button book" href="{{ '/portal' if session.get('account_id') else '/login?counter=passenger' }}" data-depart>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z"/><path d="M15 5v2m0 4v2m0 4v2"/></svg>
+          Book a ticket
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+  {% include 'partials/planner.html' %}
+  <section id="how" class="wrap how">
+    <h2>How it works</h2>
+    <div class="track">
+    <div class="mini-rail" aria-hidden="true"><img src="/static/assets/mark.svg" width="46" height="36" alt=""></div>
+    <ol class="stops">
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="17" cy="17" r="12"/><path d="m26 26 10 10M10 17a7 7 0 0 1 7-7"/></svg><h3>Search trains</h3><p>Enter your route and travel date.</p></li>
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 26 5 8q-1-4 3-4h2q3 0 4 3l4 14h12q5 0 5 6v2H14q-3 0-4-3Zm4 3v7m16-7v7M17 16h11m-3 0v5"/></svg><h3>Choose seats</h3><p>Pick a class and reserve up to six seats.</p></li>
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="8" width="34" height="24" rx="4"/><path d="M3 15h34M9 25h6m11 0h5"/></svg><h3>Pay</h3><p>Choose a simulated payment method.</p></li>
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="3" width="26" height="28" rx="6"/><path d="M7 10h26M7 20h26M20 10v10M11 31l-4 6m22-6 4 6M10 35h20M13 25h1m12 0h1"/></svg><h3>Travel</h3><p>Save or print your demo ticket.</p></li>
+    </ol>
+    </div>
+  </section>
+  {% include 'partials/guides.html' %}
+</main>
+{% include 'partials/footer.html' %}
+{% include 'partials/departure.html' %}
+</body>
+</html>

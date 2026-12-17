@@ -1,9 +1,10 @@
+@import url("/static/css/type.css");
 :root {
-  --navy: #0f2942;
+  --navy: #14284b;
   --navy-dark: #091b2d;
   --primary: #1d6fa5;
   --primary-hover: #155885;
-  --bg: #f4f7fb;
+  --bg: #eef0f2;
   --surface: #ffffff;
   --border: #d8e1ec;
   --text: #1b2733;
@@ -26,7 +27,7 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Atkinson Hyperlegible", sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -509,14 +510,14 @@ tbody tr:hover {
 }
 
 .er-box { fill: #ffffff; stroke: #1d6fa5; stroke-width: 1.8; }
-.er-head { fill: #0f2942; }
+.er-head { fill: #14284b; }
 .er-head-green { fill: #15803d; }
-.er-title { fill: #ffffff; font-size: 13px; font-weight: 700; font-family: system-ui, sans-serif; }
+.er-title { fill: #ffffff; font-size: 13px; font-weight: 700; font-family: "Atkinson Hyperlegible", sans-serif; }
 .er-attr { fill: #1e293b; font-size: 12px; font-family: ui-monospace, monospace; }
 .er-pk { fill: #b45309; font-weight: 700; }
 .er-fk { fill: #1d6fa5; font-weight: 700; }
 .er-uk { fill: #6d28d9; font-weight: 700; }
-.er-rel { fill: #0f2942; font-size: 11.5px; font-weight: 700; font-family: system-ui, sans-serif; }
+.er-rel { fill: #14284b; font-size: 11.5px; font-weight: 700; font-family: "Atkinson Hyperlegible", sans-serif; }
 
 .nf-grid {
   display: grid;
@@ -668,3 +669,9 @@ dialog::backdrop {
     display: none !important;
   }
 }
+
+[hidden] { display:none!important }
+h1,h2,h3 { font-family:"Barlow Condensed", sans-serif }
+.topbar h1 { font-size:1.8rem }
+.brand { min-width:0; overflow-wrap:anywhere }
+.topbar .btn { background:#f2c230; color:#14284b; border:none }

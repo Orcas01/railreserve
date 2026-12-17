@@ -1,0 +1,9 @@
+<template id="arrival">
+  <div class="office arrival" inert aria-hidden="true">
+    <div class="hall">
+      {% with preview=true %}{% include 'partials/hall.html' %}{% endwith %}
+    </div>
+  </div>
+</template>
+<button id="skip" class="button" hidden>Skip <span aria-hidden="true">→</span></button>
+<script defer src="/static/js/departure.js"></script>

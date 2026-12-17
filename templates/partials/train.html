@@ -1,0 +1,121 @@
+<!-- The long side sits on a 3D plane. Its near edge meets the curved cab at (970,142). -->
+<svg class="coaches" viewBox="0 0 3810 400" aria-hidden="true">
+  <defs>
+    <linearGradient id="body" x2="0" y2="1">
+      <stop stop-color="#8696ab"/><stop offset=".035" stop-color="#d6dee5"/><stop offset=".12" stop-color="#fafbf9"/><stop offset=".26" stop-color="#e0e7ef"/><stop offset=".68" stop-color="#c7d5e0"/><stop offset=".87" stop-color="#93a4b8"/><stop offset="1" stop-color="#536c85"/>
+    </linearGradient>
+    <linearGradient id="band" x2="0" y2="1"><stop stop-color="#2e69b2"/><stop offset="1" stop-color="#0a306c"/></linearGradient>
+    <linearGradient id="window" x2=".3" y2="1"><stop stop-color="#18354f"/><stop offset=".48" stop-color="#365678"/><stop offset=".5" stop-color="#193859"/><stop offset="1" stop-color="#081a35"/></linearGradient>
+    <g id="wheel">
+      <circle r="36" fill="#0b1422" stroke="#536176" stroke-width="4"/>
+      <circle r="27" fill="#374558" stroke="#111f2d" stroke-width="5"/>
+      <path d="M0-27V27M-27 0H27M-19-19 19 19M19-19-19 19" stroke="#788a98" stroke-width="4"/>
+      <circle r="13" stroke="#122133" stroke-width="4" fill="#82909a"/>
+    </g>
+    <g id="axles">
+      <path d="M-70-50h330l-30 48H-42z" fill="#142539"/>
+      <g><use class="wheel" href="#wheel"/></g><g transform="translate(195 0)"><use class="wheel" href="#wheel"/></g>
+      <path stroke="#475768" stroke-width="12" d="M12-6h173M48 5h97"/>
+      <path stroke="#192633" stroke-width="38" d="M46-27h105"/>
+      <path stroke="#627082" stroke-width="27" stroke-dasharray="6 5" d="M52-24h96"/>
+    </g>
+    <g id="pane">
+      <rect width="118" height="105" rx="12" fill="#111e34" stroke="#8b9eae" stroke-width="3"/>
+      <rect x="7" y="7" width="104" height="91" rx="7" fill="url(#window)"/>
+      <path fill="#bdd7e8" opacity=".22" d="M17 7h19l29 91H46zm25 0h5l29 91h-5z"/>
+      <path fill="#14233b" d="M8 98V76l22-7 12 7 34-4 34 11v15z" opacity=".6"/>
+    </g>
+    <g id="door">
+      <rect y="47" width="105" height="281" rx="7" fill="#16509b" stroke="#192d4c" stroke-width="4"/>
+      <rect x="20" y="92" width="65" height="104" rx="14" fill="url(#window)" stroke="#adc6d9" stroke-width="3"/>
+      <path stroke="#092652" stroke-width="6" d="M5 307h94M5 318h94m11-103v35"/>
+      <rect x="115" y="213" width="15" height="35" rx="4" fill="#213145"/><circle cx="122" cy="226" r="5" fill="#89d997"/>
+    </g>
+    <g id="coach">
+      <path fill="#111d2d" d="M0 56h1600v260H0z"/>
+      <use href="#axles" x="150" y="362"/><use href="#axles" x="1210" y="362"/>
+      <rect width="1580" height="334" fill="url(#body)" rx="15"/>
+      <path fill="url(#band)" d="M0 34h1580v45H0zm0 236h1580v38H0z"/>
+      <path fill="#f3b522" d="M0 257h1580v6H0z"/>
+      <path fill="#122d4a" d="M0 86h1580v122H0z"/>
+      <path d="M5 25h1570M4 216h1574" stroke="#fff" stroke-width="4"/>
+      <path fill="#223951" d="M404 338h754l-44 40H418z"/>
+      <path stroke="#69778a" stroke-width="3" d="M402 350h735M421 362h688"/>
+      <use href="#door" x="42"/><use href="#door" x="1416"/>
+      {% for x in range(190,1400,133) %}<use href="#pane" x="{{x}}" y="94"/>{% endfor %}
+      <rect x="255" y="43" width="225" height="29" rx="4" fill="#0e2036"/>
+      <text x="277" y="65" font-family="monospace" font-size="21" fill="#ffcf59">RAILRESERVE</text>
+      <path stroke="#53677e" stroke-width="12" stroke-dasharray="4 5" d="M1590 38v274"/>
+    </g>
+  </defs>
+  <use href="#axles" x="130" y="362"/>
+  <path fill="url(#body)" d="M0 0h588q24 0 24 29v304H0Z"/>
+  <path fill="url(#band)" d="M0 19q50 15 110 15h492v45H32zm0 252h612v38H0z"/>
+  <path fill="#f3b522" d="M0 257h612v6H0z"/>
+  <path d="M20 26h572M30 216h540" stroke="white" stroke-width="3"/>
+  <path fill="url(#window)" stroke="#112844" stroke-width="7" d="m43 193 42-93q4-10 13-10h110q11 0 11 12v77q0 13-13 14z"/>
+  <path fill="#fff" opacity=".23" d="M110 94h33l32 95h-31zm45 0h9l30 95h-8z"/>
+  <path d="M185 93v97" stroke="#0e233e" stroke-width="7"/>
+  <text x="68" y="246" font-family="Barlow Condensed" font-weight="700" font-size="36" letter-spacing="1.2" fill="#1b3862">RailReserve</text>
+  <use href="#door" x="267"/><use href="#pane" x="430" y="94"/>
+  <path fill="#101f35" d="M596 47h33v274h-33z"/><path stroke="#596a81" stroke-width="22" stroke-dasharray="3 4" d="M610 51v262"/>
+  <use href="#coach" x="620"/><use href="#coach" x="2220"/>
+  <path d="M3780 0h7q22 0 22 23v292q0 18-20 18h-9Z" fill="url(#body)"/>
+  <path d="M3782 34h26v45h-26zm0 235h26v39h-26z" fill="#164174"/>
+  <circle cx="3795" cy="237" r="9" fill="#ed3226" stroke="#183552" stroke-width="4"/>
+</svg>
+<svg class="layer cab" viewBox="0 0 1440 660" aria-hidden="true">
+  <defs>
+    <linearGradient id="shell" x1=".22" y1=".04" x2=".71" y2="1">
+      <stop stop-color="#fff8de"/><stop offset=".34" stop-color="#fffffb"/><stop offset=".62" stop-color="#f5f4ec"/><stop offset=".84" stop-color="#c9d3df"/><stop offset="1" stop-color="#818fa1"/>
+    </linearGradient>
+    <linearGradient id="paint" x1=".4" y1="0" x2=".65" y2="1">
+      <stop stop-color="#5f92d4"/><stop offset=".19" stop-color="#285fae"/><stop offset=".55" stop-color="#154788"/><stop offset=".78" stop-color="#0b3375"/><stop offset="1" stop-color="#061f4d"/>
+    </linearGradient>
+    <linearGradient id="windshield" x1=".37" y1="0" x2=".6" y2="1">
+      <stop stop-color="#15273e"/><stop offset=".32" stop-color="#294864"/><stop offset=".62" stop-color="#547389"/><stop offset=".64" stop-color="#304159"/><stop offset="1" stop-color="#0e1d33"/>
+    </linearGradient>
+    <linearGradient id="sill" x2="0" y2="1"><stop stop-color="#687581"/><stop offset=".22" stop-color="#f5f5ed"/><stop offset="1" stop-color="#9daaba"/></linearGradient>
+    <radialGradient id="beam"><stop stop-color="#fffdec"/><stop offset=".28" stop-color="#fffbd6"/><stop offset="1" stop-color="#ffd67e" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="#101928" opacity=".75" d="m652 513 301-25 158-20-76 75-185 11z"/>
+  <path fill="#101d2c" d="m711 458 259-27 66 28-43 63-139 12-132-21z"/>
+  <!-- Roof equipment, fairing and lower skirt -->
+  <path d="M819 150v-17h27v12m45-6v-13h27v16m17 1v-8h17v11" stroke-width="5" stroke="#334961" fill="#65738b"/>
+  <path fill="url(#sill)" stroke="#26354c" stroke-width="2" d="M699 457q72 18 209 24l60-5-1 34-43 22-173-11-39-10z"/>
+  <path fill="url(#paint)" d="M699 456l38 16 17 49-42-10zm173 32 96-12-1 34-43 22-59-3z"/>
+  <path fill="#203655" d="m736 503 147 9-21 2-119-6zm46 13 52 2 12 13-73-3z"/>
+  <path fill="url(#shell)" stroke="#425671" stroke-width="1.4" d="M696 453q-7-48 16-127l42-121q17-54 74-66 44-13 114-1l33 5v329l-45 19q-73 9-214-15-16-3-20-23Z"/>
+  <!-- Blue flanks wrap around the nose -->
+  <path fill="url(#paint)" d="M750 479q-23-20-12-95 9-52 34-154 9-56 53-89-49 11-70 65l-42 119q-25 82-16 128 3 19 19 22z"/>
+  <path fill="url(#paint)" d="M936 138q54 9 44 92l-32 174q-9 45 15 72l-34 15-65 3q-18-21-8-81l17-82 53-112q30-55-7-83z"/>
+  <path fill="#6593c1" d="M958 155q30 20 15 84l-29 163 8-73q35-144 6-174" opacity=".8"/>
+  <path fill="#fff" d="m741 254 21-53q20-44 64-60l-15 7q-34 12-54 62zm123-118q54-7 71 12 9 10 6 28-6-44-77-40" opacity=".87"/>
+  <!-- Destination board, glass reflections and wiper assembly -->
+  <path fill="#0b1b31" d="M751 349q2-73 33-158 12-39 52-50 29-7 67-2 49 8 26 69l-71 154q1-37-18-38l-61-1q-21-1-28 26Z"/>
+  <path fill="url(#windshield)" stroke="#46647e" d="M792 197q59-7 127 0l-50 112-108-4q7-40 31-108Z"/>
+  <path fill="#92b6cb" opacity=".19" d="m803 197 41-3 35 90-9 23-23-2zm54-2h9l27 62-6 11z"/>
+  <path fill="#b7cccf" opacity=".48" d="M791 197q56-8 128 0l-6 8q-56-7-125 1z"/>
+  <path d="m770 297 54-59m-43 61 40-60m-8 36 48-43m7 64 29-71m-40 70 39-68m-17 36 26-51" stroke="#101e2e" fill="none" stroke-width="3"/>
+  <path d="m767 300 43 2m20 1 35 2" stroke="#050f1c" stroke-width="5"/>
+  <rect x="838" y="146" width="47" height="13" rx="6.5" fill="#425061"/>
+  <rect x="843" y="148" width="36" height="8" rx="4" fill="#fff5ce"/>
+  <rect x="800" y="166" width="112" height="21" rx="5" fill="#030e20"/>
+  <text x="856" y="181" text-anchor="middle" fill="#ffd575" font-family="monospace" font-weight="700" font-size="13" letter-spacing="1">NEW DELHI</text>
+  <g transform="translate(805 344)">
+    <circle r="14" fill="#fff8e3" stroke="#c33b2b" stroke-width="3"/>
+    <circle r="9" fill="#e1472a"/><path d="M-6 3h12L1-5h-4l4 5h-7z" fill="#ffe388"/>
+  </g>
+  <path d="M718 371q82-14 171 3M796 365q-19 62-7 120m105-113 40 55m-203-53-31 40" fill="none" stroke="#6b7990" stroke-width="1.5"/>
+  <path d="M745 378q-27 53 13 95-23-41-13-95m54 0q-14 58-6 92l7-75 62-14z" fill="white" opacity=".72"/>
+  <path fill="#142337" stroke="#d4deeb" stroke-width="3" d="m883 384 25-73 17-30-1 44q7 22-12 34zM732 380l10-75-21 31q-7 14 11 44z"/>
+  {% for x,y,r in [(907,342,10),(727,343,7)] %}
+  <ellipse cx="{{x}}" cy="{{y}}" rx="{{r+3}}" ry="13" fill="#0c1628" stroke="#62758b" stroke-width="2"/>
+  <ellipse cx="{{x}}" cy="{{y}}" rx="{{r}}" ry="9" fill="#fff9d9"/>
+  <circle cx="{{x}}" cy="{{y}}" r="29" fill="url(#beam)" opacity=".85"/>
+  <circle cx="{{x-4 if x>800 else x+1}}" cy="{{y+19}}" r="4" fill="#ed5b3d"/>
+  {% endfor %}
+  <path fill="#142842" d="m969 254 8-17 17-4v6l-15 6-3 14z"/>
+  <rect x="986" y="229" width="13" height="28" rx="6" fill="#273e5a"/>
+  <path d="M704 461q94 34 224 25l37-12" stroke="#253650" stroke-width="3" fill="none"/>
+</svg>

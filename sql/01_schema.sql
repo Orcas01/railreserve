@@ -36,12 +36,13 @@ CREATE TABLE trains (
     destination_station_id INT          NOT NULL,
     departure_time         TIME         NOT NULL,
     arrival_time           TIME         NOT NULL,
+    -- MySQL disallows cascading updates on columns used by chk_different_stations.
     CONSTRAINT fk_trains_source
         FOREIGN KEY (source_station_id) REFERENCES stations(station_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
+        ON DELETE RESTRICT ON UPDATE RESTRICT,
     CONSTRAINT fk_trains_destination
         FOREIGN KEY (destination_station_id) REFERENCES stations(station_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
+        ON DELETE RESTRICT ON UPDATE RESTRICT,
     CONSTRAINT chk_different_stations
         CHECK (source_station_id <> destination_station_id)
 ) ENGINE=InnoDB;

@@ -1,0 +1,35 @@
+{% set home = '' if request.endpoint == 'index' else url_for('index') %}
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="station-bar">
+  <div class="wrap">
+    <a class="wordmark" href="/" aria-label="RailReserve home">
+      <img src="/static/assets/mark.svg" width="48" height="42" alt="">RailReserve
+    </a>
+    <nav id="navigation" aria-label="Main navigation">
+      {% if home %}
+      <a href="/#plan">Find trains</a>
+      {% else %}
+      <a href="#main" data-section="main">Home</a>
+      {% endif %}
+      <a href="{{ home }}#routes" data-section="routes">Explore routes</a>
+      <a href="{{ home }}#pnr" data-section="pnr">PNR status</a>
+      <a href="{{ passenger_url }}#bookings">My bookings</a>
+      <a href="{{ home }}#help" data-section="help">Help</a>
+    </nav>
+    <div class="actions">
+      <div class="station-time" title="Indian Standard Time">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></svg>
+        <time data-ist>--:--</time> IST
+      </div>
+      {% if request.endpoint == 'index' %}
+      <a class="button login" href="{{ '/portal' if session.get('account_id') else '/login' }}" data-depart>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4.5 21v-2a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v2"/></svg>
+        {{ 'My portal' if session.get('account_id') else 'Login' }}
+      </a>
+      {% else %}
+      <a href="/" class="back"><span aria-hidden="true">←</span> Home</a>
+      {% endif %}
+      <button type="button" aria-label="Menu" aria-controls="navigation" aria-expanded="false" class="menu icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+    </div>
+  </div>
+</header>

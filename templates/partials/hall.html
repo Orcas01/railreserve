@@ -1,0 +1,87 @@
+  <div class="gantry" aria-hidden="true"></div>
+  <div class="office-title">
+    <svg class="clock" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="48" fill="#14284b"/><circle cx="50" cy="50" r="41" fill="#fffcef" stroke="#f2c230" stroke-width="2"/>
+      {% for n in range(12) %}<path transform="rotate({{ n*30 }} 50 50)" stroke="#14284b" stroke-width="3" d="M50 13v7"/>{% endfor %}
+      <g stroke-linecap="round" stroke="#14284b"><path id="hours" stroke-width="6" d="M50 50V30"/><path id="minutes" stroke-width="4" d="M50 50V22"/></g>
+      <circle cx="50" cy="50" r="4" fill="#c8372d"/>
+    </svg>
+    <div><h1>Ticket office</h1><p>Choose a counter to continue.</p></div>
+  </div>
+  <div class="counters">
+    {% for role, number in [('passenger','01'), ('admin','02')] %}
+    <section class="counter" data-counter="{{ role }}" aria-labelledby="{{role}}-label">
+      <button class="sign" type="button" id="{{role}}-label" aria-controls="{{role}}-form" aria-expanded="false">
+        <span aria-hidden="true">{{number}}</span>{{ role | capitalize }}
+        <i aria-hidden="true"></i>
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="m5 10 9 9 9-9"/></svg>
+      </button>
+      <div class="window">
+        {% if preview %}
+        <div class="closed-window"></div>
+        {% else %}
+        <form id="{{role}}-form" data-mode="login" novalidate inert aria-labelledby="{{role}}-label">
+          <input type="hidden" name="role" value="{{role}}">
+          <h2 hidden tabindex="-1"></h2>
+          {% macro field(name,label,mode,kind="text",autocomplete="off",attrs="") -%}
+          <div class="field" data-modes="{{mode}}">
+            <label for="{{role}}-{{name}}">{{label}}</label>
+            <div class="entry">
+              {% if name == 'gender' %}
+              <select id="{{role}}-gender" name="gender" required aria-describedby="{{role}}-gender-error">
+                <option value="">Select</option><option>Female</option><option>Male</option><option>Other</option>
+              </select>
+              {% else %}
+              <input id="{{role}}-{{name}}" type="{{kind}}" name="{{name}}" autocomplete="{{autocomplete}}" required {{attrs}} aria-describedby="{{role}}-{{name}}-error">
+              {% endif %}
+              {% if kind == 'password' %}
+              <button class="reveal" type="button" aria-label="Show password">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3.2"/><path class="strike" d="m3 3 18 18"/></svg>
+              </button>
+              {% endif %}
+            </div>
+            <small class="error" id="{{role}}-{{name}}-error"></small>
+          </div>
+          {%- endmacro %}
+          {% if role == 'passenger' %}
+          {{ field('full_name','Full name','signup','text','name','maxlength=100') }}
+          {% endif %}
+          {{ field('email','Email address','login signup forgot','email','username','maxlength=120') }}
+          {% if role == 'passenger' %}
+          {{ field('phone','Phone number','signup','tel','tel','maxlength=15') }}
+          <div class="pair" data-modes="signup">
+            {{ field('age','Age','signup','number','off','min=1 max=120') }}
+            {{ field('gender','Gender','signup') }}
+          </div>
+          {% endif %}
+          {{ field('password','Password','login signup reset','password','current-password','maxlength=128') }}
+          <button type="button" class="link forgot" data-switch="forgot" data-modes="login">Forgot password?</button>
+          <p class="result" role="status" aria-live="polite"></p>
+          <button class="button submit">Log in</button>
+          {% if role == 'passenger' %}
+          <p data-modes="login" class="switch">New to RailReserve? <button class="link" type="button" data-switch="signup">Sign up</button></p>
+          {% else %}
+          <p data-modes="login" class="internal">For authorized staff only</p>
+          {% endif %}
+          <button class="link switch" data-modes="signup forgot reset" type="button" data-switch="login">Back to login</button>
+        </form>
+        {% endif %}
+        <button class="shutter" aria-controls="{{role}}-form">
+          <span class="emblem">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              {% if role == 'passenger' %}
+              <circle cx="28" cy="17" r="10"/><path d="M9 53v-8q0-11 11-11h14q5 0 8 4M9 53h22m11-12v-6h10v6"/><rect x="36" y="41" width="22" height="15" rx="3"/><path d="M42 42v13m10-13v13"/>
+              {% else %}
+              <path d="m32 5 22 9v16q0 15-22 28Q10 45 10 30V14Z"/><path d="m21 31 8 8 14-16"/>
+              {% endif %}
+            </svg>
+          </span>
+          <span class="open-label">{{ 'Log in or sign up' if role == 'passenger' else 'Staff login' }} <span aria-hidden="true">↑</span></span>
+          <span class="handle" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  <a class="office-help link" href="/#help">Passenger help</a>
+  <noscript>Enable JavaScript to open the ticket counters.</noscript>

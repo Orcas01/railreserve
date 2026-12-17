@@ -1,0 +1,41 @@
+<section class="coach-guide" id="classes" aria-labelledby="guide-title">
+  <div class="wrap">
+    <div class="guide-heading">
+      <h2 id="guide-title">Choose your coach</h2>
+      <div id="class-options" role="group" aria-label="Coach classes">
+        {% for code, name in [('SL','Sleeper'),('3A','AC 3 Tier'),('2A','AC 2 Tier'),('1A','First AC'),('CC','AC Chair Car')] %}
+        <button type="button" data-code="{{ code }}" aria-pressed="{{'true' if loop.first else 'false'}}" aria-label="{{code}} {{name}}">{{ code }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="guide-content">
+      <div class="coach-preview" data-selected="SL">{% include 'partials/compartment.svg' %}</div>
+      <div aria-live="polite">
+        <h3 id="coach-name">Sleeper</h3>
+        <p id="coach-detail">Three levels of sleeping berths and windows that open. A budget option for overnight journeys without air conditioning.</p>
+        <button class="text-btn" id="class-search">Search this class <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="wrap assistance">
+  <div class="pnr" id="pnr">
+    <div class="ticket-top"><img src="/static/assets/mark.svg" alt="" width="35" height="30">RailReserve<span>PNR</span></div>
+    <form id="check-pnr">
+      <h2>Check PNR status</h2>
+      <p>Enter the reference on your ticket. {{ 'Sign in to see your booking.' if not session.get('account_id') else 'Only your bookings are shown.' }}</p>
+      <label for="pnr-code">PNR number</label>
+      <input id="pnr-code" required maxlength="12" pattern="[a-zA-Z0-9]{1,12}" title="Use the letters and numbers on your ticket." placeholder="e.g. PNR1002001" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <button class="button">Check status <span aria-hidden="true">→</span></button>
+    </form>
+    <div class="ticket-end" aria-hidden="true"></div>
+  </div>
+  <div class="help" id="help">
+    <h2>Passenger help</h2>
+    <details><summary>How do I find a train?</summary><p>Enter your stations and travel date in <a href="#plan">Search trains</a>. To see all journeys on a date, leave both stations blank.</p></details>
+    <details><summary>Can I pick a specific seat?</summary><p>You can choose a coach class and reserve up to six seats. RailReserve doesn’t assign individual seat numbers.</p></details>
+    <details><summary>Where can I find my PNR?</summary><p>Your PNR appears on your e-ticket. Open <a href="{{ passenger_url }}#bookings">My bookings</a> to look it up or print another copy.</p></details>
+    <details><summary>How do I cancel a booking?</summary><p>Open <a href="{{ passenger_url }}#bookings">My bookings</a>, find your ticket and select Cancel. Once you confirm, the seats become available again and the payment status changes to Refunded.</p></details>
+    <details><summary>Will I be charged?</summary><p>This is a railway reservation simulator. No money is collected, and tickets are not valid for travel.</p></details>
+  </div>
+</section>
