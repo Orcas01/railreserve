@@ -201,3 +201,20 @@ def test_reset_links_use_the_stored_address_and_work_only_once(client, monkeypat
     payload = dict(password="new-password", token=link.split("#reset=")[1])
     assert client.post("/api/auth/reset", json=payload).status_code == 200
     assert client.post("/api/auth/reset", json=payload).status_code == 400
+
+
+def test_passenger_checkout_boundaries(passenger):
+    # Booking cannot bypass the hold or acknowledge the rules with a string.
+    assert passenger.post("/api/bookings",json={"schedule_id":1,"payment_mode":"UPI","seats_booked":1}).status_code==409
+    assert passenger.post("/api/passenger/hold",json={"accepted":"true"}).status_code==400
+    assert passenger.post("/api/passenger/payment",json={"method":"Cash","token":"invalid","declined":False}).status_code==400
+    assert passenger.post("/api/passenger/search",json={"journey_date":"invalid"}).status_code==400
+    assert passenger.post("/api/passenger/review",json={"people":[]}).status_code==400
+    assert passenger.post("/api/passenger/review",json={"people":[{}],"ids":[1,1]}).status_code==400
+
+
+def test_anonymous_passenger_routes(client):
+    for route in ("home", "intent/1", "ticket/PNR1", "ticket/PNR1.pdf"):
+        assert client.get("/api/passenger/" + route).status_code == 401
+    for route in ("search","coaches","review","hold","payment","release"):
+        assert client.post("/api/passenger/" + route,json={}).status_code == 401

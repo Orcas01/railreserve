@@ -159,11 +159,11 @@
     }
     for (const s of rows) {
       const article = create("article", "");
-      const price = money.format(s.base_fare * Number(seats.value));
+      const price = money.format(s.prices.regular[Number(seats.value)-1]);
       article.append(
         info(s.train_name, s.train_number + " · " + s.class_code + " · " + s.status),
         info(s.source_code + " → " + s.destination_code, s.departure_time.slice(0,5) + " – " + s.arrival_time.slice(0,5) + (s.arrival_time < s.departure_time ? " (+1 day)" : "")),
-        info(price + " total", s.status === "Cancelled" ? "Unavailable" : s.available_seats + " seats left")
+        info(price + " total", s.status === "Cancelled" ? "Cancelled" : s.available_seats + " seats left")
       );
       if (s.status !== "Cancelled" && s.available_seats >= Number(seats.value)) {
         const link = create("a", "Book now", "button");
@@ -208,7 +208,7 @@
     if (reference) {
       for (const route of [...routes].sort((a,b) => a.departure_time.localeCompare(b.departure_time))) {
         trains.set(route.train_id, [{
-          ...route, status:"Unavailable",
+          ...route, status:"No service",
           source_city:station(route.source_station_id).city,
           destination_city:station(route.destination_station_id).city
         }]);
@@ -334,7 +334,7 @@
     refresh.disabled = $(".search-go").disabled = true;
     try {
       const response = await fetch("/api/timetable");
-      if (!response.ok) throw new Error("Timetable unavailable.");
+      if (!response.ok) throw new Error("No timetable loaded.");
       const data = await response.json();
       stations = data.stations;
       departures = data.departures;
@@ -363,7 +363,7 @@
       loaded = true;
       return true;
     } catch {
-      board.replaceChildren(create("p", "Timetable unavailable. Select Refresh to retry."));
+      board.replaceChildren(create("p", "No timetable loaded. Select Refresh to retry."));
       $("#board-notice").hidden = true;
       $("#last-update").textContent = "";
       boardDay.hidden = all.hidden = results.hidden = true;

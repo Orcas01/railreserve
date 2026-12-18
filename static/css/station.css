@@ -175,29 +175,23 @@ h3 { font-size:clamp(26px,2vw,34px) }
    on the same trajectory as the locomotive. */
 #skip { position:fixed; top:calc(var(--bar) / 2 - 22px); right:max(7%,(100vw - 1480px) / 2); z-index:25; height:44px }
 #skip:focus-visible { outline-color:white }
+html { background:#e9eeed }
+body:not(.office) { background:white }
 .leaving { overflow:hidden }
 .leaving .actions { visibility:hidden }
 .leaving > :is(header,main,footer) { pointer-events:none }
-.leaving #main { position:relative; transform:translateY(var(--scroll-offset)) }
-.fade { opacity:0; transition:opacity .14s ease-out!important }
-.leaving .red-light { opacity:0 }
-.leaving .green-light { opacity:1 }
-.leaving .planner { z-index:8 }
-.leaving .planner,.leaving .departures { animation:clear-platform .26s .32s both }
-.leaving .hero { z-index:7; overflow:clip; overflow-clip-margin:40vh; background:transparent }
-.leaving .hero::before { content:""; position:absolute; inset:0; z-index:-2; background:linear-gradient(#acd9f3,#cfe9f5 55%); animation:clear-platform .43s .76s both }
-.leaving .welcome { opacity:0; transition:opacity .27s .38s }
-.leaving .scenery,.leaving .platform { animation:clear-platform .43s .76s both }
-.leaving .scene { animation:approach 1.46s .15s cubic-bezier(.66,0,.88,.5) both }
-.leaving .train { transform-origin:121.528% 54.545%; animation:drive 1.46s .15s cubic-bezier(.68,0,.85,.32) both }
-.leaving .wheel { animation:spin 1.46s .15s cubic-bezier(.68,0,.85,.32) both }
-.arrival { position:absolute; top:calc(-1 * var(--bar)); left:0; width:100%; padding-top:var(--bar); z-index:6; animation:reveal-hall .46s .7s both }
-@keyframes approach { to { transform:translateX(-50%) scale(1.12) } }
-@keyframes drive { to { transform:scale(7.5) } }
+.leaving .hero.in-transit { position:fixed; inset:var(--bar) 0 auto; z-index:23;
+  overflow:visible; pointer-events:none; background:transparent }
+.in-transit::before { content:"";position:absolute;inset:0;z-index:-2;
+  background:linear-gradient(#acd9f3,#cfe9f5 55%);animation:clear-platform .19s .96s both }
+.leaving:not(.office) { background:#e9eeed }
+.leaving:not(.office) main { animation:clear-platform .27s .25s both }
+.in-transit .red-light { opacity:0 }
+.in-transit .green-light { opacity:1 }
+.in-transit .welcome { animation:clear-platform .27s .38s both }
+.in-transit .scenery,.in-transit .platform { animation:clear-platform .25s .92s both }
+.in-transit .wheel { animation:spin 1.46s .15s cubic-bezier(.68,0,.85,.32) both }
+.in-transit .train { transform-origin:67.36111% 54.54545% }
+.in-transit .coaches { transform-origin:0 54.5% }
 @keyframes spin { to { transform:rotate(-3900deg) } }
 @keyframes clear-platform { to { opacity:0 } }
-@keyframes reveal-hall { from { opacity:0; transform:scale(1.045) } to { opacity:1; transform:scale(1) } }
-@media(max-width:700px) {
-  @keyframes approach { to { transform:scale(1.13) } }
-  .leaving .welcome { transition-delay:.53s }
-}

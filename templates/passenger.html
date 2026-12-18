@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Passenger portal | RailReserve</title>
+  <link rel="icon" href="/static/assets/mark.svg">
+  <link rel="preload" as="font" href="/static/assets/fonts/barlow-800.ttf" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/static/css/passenger.css">
+  <script type="module" src="/static/js/passenger.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
+  <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="16" rx="4"/><path d="M5 11h14M12 3v8M9 18l-4 4m10-4 4 4M8 20h8M8 14h1m6 0h1"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 8h17l-5-5M21 16H4l5 5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0M12 1v2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.2"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to booking</a>
+<header><div class="wrap bar">
+  <a class="brand" href="/"><img src="/static/assets/mark.svg" width="42" height="36" alt="">RailReserve</a>
+  <nav aria-label="Passenger">
+    <button data-nav="home">Book ticket</button><button data-nav="bookings">My bookings</button>
+    <button data-nav="pnr">PNR status</button><a href="/#help">Help</a>
+  </nav>
+  <details id="profile"><summary><span>{{ g.account.full_name[:1]|upper }}</span><b>{{ g.account.full_name.split()|first }}</b>⌄</summary>
+    <div class="card"><strong>{{g.account.full_name}}</strong><p>{{g.account.email}}</p>
+    <form method="post" action="/logout"><input type="hidden" name="token" value="{{ session.logout_token }}"><button class="secondary">Sign out</button></form></div>
+  </details>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="banner"><img src="/static/assets/photos/amritsar.jpg" alt="Vande Bharat at Amritsar Junction" fetchpriority="high">
+    <div class="wrap"><p class="eyebrow">Passenger portal</p><h1>Where to, {{ g.account.full_name.split()|first }}?</h1></div>
+  </div>
+  <div class="wrap board">
+    <div id="progress" class="steps" aria-label="Booking progress"></div>
+    <div id="notice" role="alert" hidden></div>
+    <section id="screen" aria-label="Passenger dashboard" aria-live="polite"><div class="skeleton">Loading journey planner…</div></section>
+  </div>
+</main>
+<footer class="wrap"><a href="/">RailReserve</a> <a href="/#help">Help &amp; contact</a><a href="/static/assets/credits.txt">Photo credits</a><span>All times in IST</span></footer>
+<dialog id="modal"><div id="content"></div></dialog>
+<noscript>Enable JavaScript to search and reserve a ticket.</noscript>
+</body>
+</html>

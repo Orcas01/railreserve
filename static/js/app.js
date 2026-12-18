@@ -104,10 +104,10 @@ async function checkDbStatus() {
   const pill = document.getElementById("db-status-pill");
   try {
     await apiFetch("/api/health");
-    pill.textContent = "MySQL Connected";
+    pill.textContent = "Service online";
     pill.className = "status-pill status-ok";
   } catch (err) {
-    pill.textContent = "MySQL Offline";
+    pill.textContent = "Service offline";
     pill.className = "status-pill status-err";
     showAlert(err.message);
   }
@@ -121,7 +121,7 @@ async function loadStats() {
     document.getElementById("stat-trains").textContent = s.total_trains;
     document.getElementById("stat-schedules").textContent = s.upcoming_schedules;
     document.getElementById("stat-bookings").textContent = s.confirmed_bookings;
-    document.getElementById("stat-revenue").textContent = `Rs ${Number(s.total_revenue).toLocaleString("en-IN")}`;
+    document.getElementById("stat-revenue").textContent = `₹${Number(s.total_revenue).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
   } catch {
     // Health check already shows connection alert
   }
@@ -167,7 +167,11 @@ async function searchSchedules(params = {}) {
 
   const rows = await apiFetch(`/api/schedules?${qs.toString()}`);
   state.schedules = rows;
-  renderSchedulesTable(rows);
+  if(!qs.size && isAdmin){
+    state.allSchedules=rows;
+    paintBoard();
+  }
+  renderSchedulesTable([...rows].sort((a,b)=>Number(hasDeparted(a))-Number(hasDeparted(b))));
 }
 
 function hasDeparted(row) {
@@ -257,7 +261,8 @@ function togglePassengerMode() {
 function updateBookingFare() {
   if (!state.activeSchedule) return;
   const seats = Math.max(1, Math.min(6, Number(document.getElementById("book-seats").value || 1)));
-  const total = seats * Number(state.activeSchedule.base_fare);
+  const mode=document.getElementById("book-payment-mode").value;
+  const total=Number(state.activeSchedule.prices[mode==="UPI"?"UPI":"regular"][seats-1]);
   document.getElementById("book-total-fare").textContent = `Rs ${total.toFixed(2)}`;
 }
 
@@ -271,7 +276,7 @@ function showTicketModal(ticket) {
       <div class="ticket-kv"><span>Passenger</span><strong>${escapeHtml(ticket.passenger_name)}</strong> (${escapeHtml(ticket.passenger_age)}/${escapeHtml(ticket.passenger_gender)})</div>
       <div class="ticket-kv"><span>Train</span><strong>${escapeHtml(ticket.train_number)} ${escapeHtml(ticket.train_name)}</strong></div>
       <div class="ticket-kv"><span>Route</span><strong>${escapeHtml(ticket.source_code)} &rarr; ${escapeHtml(ticket.destination_code)}</strong></div>
-      <div class="ticket-kv"><span>Journey Date</span><strong>${escapeHtml(ticket.journey_date)}</strong></div>
+      <div class="ticket-kv"><span>Journey Date</span><strong>${escapeHtml(ticket.journey_date)} · ${Math.floor(ticket.duration/60)}h ${String(ticket.duration%60).padStart(2,"0")}m</strong></div>
       <div class="ticket-kv"><span>Class &amp; Seats</span><strong>${escapeHtml(ticket.class_code)} &bull; ${ticket.seats_booked} Seat(s)</strong></div>
       <div class="ticket-kv"><span>Total Paid</span><strong>Rs ${Number(ticket.total_fare).toFixed(2)} (${escapeHtml(ticket.payment_mode)})</strong></div>
       <div class="ticket-kv"><span>Transaction Ref</span><strong>${escapeHtml(ticket.transaction_ref)}</strong></div>
@@ -301,7 +306,7 @@ async function lookupPnr(pnr) {
         <div class="ticket-kv"><span>Passenger</span><strong>${escapeHtml(t.passenger_name)}</strong> (${escapeHtml(t.passenger_phone)})</div>
         <div class="ticket-kv"><span>Train</span><strong>${escapeHtml(t.train_number)} - ${escapeHtml(t.train_name)}</strong></div>
         <div class="ticket-kv"><span>Route</span><strong>${escapeHtml(t.source_code)} &rarr; ${escapeHtml(t.destination_code)}</strong></div>
-        <div class="ticket-kv"><span>Journey Date</span><strong>${escapeHtml(t.journey_date)}</strong></div>
+        <div class="ticket-kv"><span>Journey Date</span><strong>${escapeHtml(t.journey_date)} · ${Math.floor(t.duration/60)}h ${String(t.duration%60).padStart(2,"0")}m</strong></div>
         <div class="ticket-kv"><span>Class / Seats</span><strong>${escapeHtml(t.class_code)} &bull; ${t.seats_booked} seat(s)</strong></div>
         <div class="ticket-kv"><span>Total Fare</span><strong>Rs ${Number(t.total_fare).toFixed(2)} (${escapeHtml(t.payment_mode)})</strong></div>
       </div>
@@ -334,15 +339,15 @@ async function loadBookings(status = "") {
     .map(
       (b) => `
       <tr>
-        <td><strong>${escapeHtml(b.pnr_number)}</strong></td>
-        <td>${escapeHtml(b.passenger_name)}<br><span class="muted">${escapeHtml(b.passenger_phone)}</span></td>
-        <td>${escapeHtml(b.train_number)} ${escapeHtml(b.train_name)}<br><span class="muted">${escapeHtml(b.source_code)} &rarr; ${escapeHtml(b.destination_code)}</span></td>
-        <td>${escapeHtml(b.journey_date)}<br><span class="badge badge-info">${escapeHtml(b.class_code)}</span></td>
-        <td>${b.seats_booked}</td>
-        <td>Rs ${Number(b.total_fare).toFixed(2)}</td>
-        <td>${statusBadge(b.booking_status)}</td>
-        <td>${escapeHtml(b.payment_mode || "-")} ${statusBadge(b.payment_status || "Success")}</td>
-        <td class="actions-cell">
+        <td data-label="PNR"><strong>${escapeHtml(b.pnr_number)}</strong></td>
+        <td data-label="Passenger">${escapeHtml(b.passenger_name)}<br><span class="muted">${escapeHtml(b.passenger_phone)}</span></td>
+        <td data-label="Train &amp; route">${escapeHtml(b.train_number)} ${escapeHtml(b.train_name)}<br><span class="muted">${escapeHtml(b.source_code)} &rarr; ${escapeHtml(b.destination_code)}</span></td>
+        <td data-label="Journey date / class">${escapeHtml(b.journey_date)}<br><span class="badge badge-info">${escapeHtml(b.class_code)}</span></td>
+        <td data-label="Seats">${b.seats_booked}</td>
+        <td data-label="Fare">Rs ${Number(b.total_fare).toFixed(2)}</td>
+        <td data-label="Status">${statusBadge(b.booking_status)}</td>
+        <td data-label="Payment">${escapeHtml(b.payment_mode || "-")} ${statusBadge(b.payment_status || "Success")}</td>
+        <td data-label="Actions" class="actions-cell">
           <button type="button" class="btn btn-secondary btn-sm view-pnr-btn" data-pnr="${escapeHtml(b.pnr_number)}">View</button>
           ${
             b.booking_status !== "Cancelled"
@@ -354,6 +359,7 @@ async function loadBookings(status = "") {
     `
     )
     .join("");
+  filterTable("bookings-tbody","booking-search");
 }
 
 async function handleCancelPnr(pnr) {
@@ -393,7 +399,7 @@ async function renderCrudTable() {
   secBtn.hidden = entity !== "trains";
 
   if (entity === "stations") {
-    titleEl.textContent = "Stations Master";
+    titleEl.textContent = "Stations";
     addBtn.textContent = "+ Add Station";
     thead.innerHTML = `<tr><th>Code</th><th>Station Name</th><th>City</th><th>State</th><th>Actions</th></tr>`;
     tbody.innerHTML = state.stations
@@ -439,8 +445,7 @@ async function renderCrudTable() {
   } else if (entity === "schedules") {
     titleEl.textContent = "Train Schedules";
     addBtn.textContent = "+ Add Schedule";
-    const rows = await apiFetch("/api/schedules");
-    state.schedules = rows;
+    const rows = state.allSchedules||[];
     thead.innerHTML = `<tr><th>Train</th><th>Class</th><th>Journey Date</th><th>Available Seats</th><th>Status</th><th>Actions</th></tr>`;
     tbody.innerHTML = rows
       .map(
@@ -481,6 +486,7 @@ async function renderCrudTable() {
       )
       .join("");
   }
+  filterTable("crud-tbody","manage-search");
 }
 
 let activeCrudMode = null; // { entity, mode: 'create'|'edit'|'add-class', id }
@@ -552,10 +558,10 @@ function openCrudModal(mode, id = null) {
     `;
   } else if (entity === "schedules") {
     if (id) {
-      const item = state.schedules.find((s) => s.schedule_id === id);
+      const item = state.allSchedules.find((s) => s.schedule_id === id);
       title.textContent = `Edit Schedule (${item.train_number} - ${item.class_code})`;
       fields.innerHTML = `
-        <div class="field"><label for="cf-avail">Available Seats</label><input type="number" id="cf-avail" min="0" max="${item.total_seats}" value="${item.available_seats}" required></div>
+        <div class="field"><label for="cf-avail">Seats before temporary holds</label><input type="number" id="cf-avail" min="0" max="${item.total_seats}" value="${item.unreserved ?? item.available_seats}" required></div>
         <div class="field"><label for="cf-status">Schedule Status</label>
           <select id="cf-status" required>
             ${["Scheduled", "Delayed", "Cancelled"]
@@ -706,7 +712,7 @@ async function handleCrudDelete(id, label) {
   const entity = state.activeEntity;
   const ok = await confirmAction(
     `Delete ${entity.slice(0, -1)}?`,
-    `Are you sure you want to delete "${label}"? MySQL foreign key constraints will block deletion if active records reference it.`,
+    `Are you sure you want to delete "${label}"? Linked records must be removed first.`,
     "Delete"
   );
   if (!ok) return;
@@ -732,7 +738,7 @@ async function loadReportQueries() {
     .map(
       (q) => `
       <button type="button" class="sql-pick-btn" data-query-key="${escapeHtml(q.key)}">
-        ${escapeHtml(q.title)}
+        ${escapeHtml(reportLabel(q.title))}
       </button>
     `
     )
@@ -746,7 +752,7 @@ async function runReportQuery(key) {
   try {
     const res = await apiFetch(`/api/reports/queries/${encodeURIComponent(key)}`);
     document.getElementById("sql-lab-output").hidden = false;
-    document.getElementById("sql-lab-title").textContent = res.title;
+    document.getElementById("sql-lab-title").textContent = reportLabel(res.title);
     document.getElementById("sql-report-desc").textContent = res.description;
     document.getElementById("sql-lab-code").textContent = res.sql;
 
@@ -755,7 +761,7 @@ async function runReportQuery(key) {
     thead.innerHTML = `<tr>${res.columns.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr>`;
     tbody.innerHTML = res.rows.length
       ? res.rows.map((row) => `<tr>${res.columns.map((c) => `<td>${escapeHtml(row[c])}</td>`).join("")}</tr>`).join("")
-      : `<tr><td colspan="${res.columns.length || 1}" class="empty-cell">Query executed with 0 rows returned.</td></tr>`;
+      : `<tr><td colspan="${res.columns.length || 1}" class="empty-cell">No matching records.</td></tr>`;
   } catch (err) {
     showAlert(err.message);
   }
@@ -765,6 +771,7 @@ async function runReportQuery(key) {
 // Navigation & Event Wiring
 // ---------------------------------------------------------------------------
 function switchView(viewName) {
+  updateWorkspace(viewName);
   for (const btn of document.querySelectorAll(".nav-btn")) {
     if (btn.dataset.view === viewName) {
       btn.setAttribute("aria-current", "page");
@@ -828,6 +835,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   for (const btn of document.querySelectorAll(".nav-btn")) {
     btn.addEventListener("click", () => switchView(btn.dataset.view));
   }
+  for (const btn of document.querySelectorAll("[data-portal-view]")) {
+    btn.addEventListener("click", () => {
+      const view = document.getElementById(`view-${btn.dataset.portalView}`);
+      switchView(btn.dataset.portalView);
+      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      view.scrollIntoView({ behavior, block: "start" });
+      view.focus({ preventScroll: true });
+    });
+  }
 
   // Search form
   document.getElementById("search-trains-form").addEventListener("submit", (e) => {
@@ -854,6 +870,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Booking dialog events
   document.getElementById("book-passenger-mode")?.addEventListener("change", togglePassengerMode);
   document.getElementById("book-seats").addEventListener("input", updateBookingFare);
+  document.getElementById("book-payment-mode").addEventListener("change", updateBookingFare);
   document.getElementById("booking-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const errBox = document.getElementById("booking-form-error");
@@ -904,13 +921,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     lookupPnr(document.getElementById("pnr-input").value);
   });
 
-  document.querySelector(".sample-pnrs")?.addEventListener("click", (e) => {
-    const chip = e.target.closest(".chip-btn");
-    if (!chip) return;
-    document.getElementById("pnr-input").value = chip.dataset.pnr;
-    lookupPnr(chip.dataset.pnr);
-  });
-
   document.getElementById("pnr-result-box").addEventListener("click", (e) => {
     const cancelBtn = e.target.closest(".cancel-pnr-btn");
     if (cancelBtn) handleCancelPnr(cancelBtn.dataset.pnr);
@@ -922,6 +932,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (viewBtn) {
       document.getElementById("pnr-input").value = viewBtn.dataset.pnr;
       lookupPnr(viewBtn.dataset.pnr);
+      document.getElementById("pnr-input").scrollIntoView({block:"center"});
     } else if (cancelBtn) {
       handleCancelPnr(cancelBtn.dataset.pnr);
     }
@@ -936,6 +947,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     for (const btn of document.querySelectorAll(".subnav-btn")) {
       btn.addEventListener("click", () => {
         state.activeEntity = btn.dataset.entity;
+        document.getElementById("manage-search").value="";
         for (const b of document.querySelectorAll(".subnav-btn")) {
           b.setAttribute("aria-pressed", String(b === btn));
         }
@@ -963,8 +975,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Initial load
   try {
-    await checkDbStatus();
-    await Promise.all([loadStats(), loadMasterData(), searchSchedules()]);
+    await refreshDesk();
     resumeJourney();
   } catch (err) {
     showAlert(err.message);

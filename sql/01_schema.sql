@@ -1,5 +1,5 @@
 -- ============================================================================
--- Railway Reservation Management System (1BCS303)
+-- Railway Reservation Management System
 -- File: sql/01_schema.sql
 -- Purpose: Creates the normalized (3NF) MySQL database, tables, constraints,
 --          and performance indexes.
@@ -149,7 +149,7 @@ CREATE TABLE payments (
 ) ENGINE=InnoDB;
 
 -- ----------------------------------------------------------------------------
--- PERFORMANCE INDEXES (CO3: Query Optimization)
+-- PERFORMANCE INDEXES (Query Optimization)
 -- ----------------------------------------------------------------------------
 -- Speeds up searching trains between a source and destination station
 CREATE INDEX idx_trains_route

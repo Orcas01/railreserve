@@ -271,7 +271,7 @@ def test_booking_overbooking_rolls_back_and_valid_booking_commits(client, monkey
     # Now test successful atomic booking
     def handler_ok(sql, params, cur):
         if "FOR UPDATE" in sql:
-            return [{"schedule_id": 1, "departure_at": departure, "available_seats": 5, "status": "Scheduled", "base_fare": Decimal("1000.00")}]
+            return [{"schedule_id": 1, "departure_at": departure, "available_seats": 5, "status": "Scheduled", "class_code":"SL","train_type":"Express","base_fare": Decimal("1000.00")}]
         if "SELECT passenger_id FROM passengers" in sql:
             return [{"passenger_id": 1}]
         if "UPDATE train_schedules" in sql:
@@ -290,7 +290,7 @@ def test_booking_overbooking_rolls_back_and_valid_booking_commits(client, monkey
                 "booking_id": 10,
                 "pnr_number": params[0],
                 "seats_booked": 2,
-                "total_fare": Decimal("2000.00"),
+                "total_fare": Decimal("2051.80"),
                 "booking_status": "Confirmed",
                 "booking_date": date.today(),
                 "passenger_name": "Aarav Sharma",
@@ -321,7 +321,7 @@ def test_booking_overbooking_rolls_back_and_valid_booking_commits(client, monkey
     assert res_ok.status_code == 201
     ticket = res_ok.get_json()
     assert ticket["booking_status"] == "Confirmed"
-    assert ticket["total_fare"] == 2000.0
+    assert ticket["total_fare"] == 2051.8
     assert connections[-2].committed is True
 
 

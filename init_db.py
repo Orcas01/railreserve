@@ -13,6 +13,9 @@ SQL_FILES = [
     BASE_DIR / "sql" / "01_schema.sql",
     BASE_DIR / "sql" / "02_seed_data.sql",
     BASE_DIR / "sql" / "04_auth.sql",
+    BASE_DIR / "sql" / "05_passenger_portal.sql",
+    BASE_DIR / "sql" / "06_booking_rules.sql",
+    BASE_DIR / "sql" / "07_verification.sql",
 ]
 
 

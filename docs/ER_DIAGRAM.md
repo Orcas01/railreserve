@@ -1,4 +1,4 @@
-# Entity-Relationship (ER) Diagram & Conceptual Design (CO2)
+# Entity-Relationship (ER) Diagram & Conceptual Design
 
 ## 1. Visual ER Diagram (Mermaid)
 

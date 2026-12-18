@@ -675,3 +675,229 @@ h1,h2,h3 { font-family:"Barlow Condensed", sans-serif }
 .topbar h1 { font-size:1.8rem }
 .brand { min-width:0; overflow-wrap:anywhere }
 .topbar .btn { background:#f2c230; color:#14284b; border:none }
+
+/* Passenger concourse. The administrator dashboard keeps its existing layout. */
+.passenger-shell {
+  --navy:#14284b;
+  --ink:#172b47;
+  --yellow:#f2c230;
+  --paper:#fffefa;
+  --rail:#a9b8c3;
+  background:
+    linear-gradient(#dce6eb70 1px,transparent 1px),
+    linear-gradient(90deg,#dce6eb70 1px,transparent 1px),
+    #eef0f2;
+  background-size:32px 32px;
+  color:var(--ink);
+}
+.passenger-shell .container { max-width:1280px }
+.passenger-shell .topbar {
+  position:relative;
+  overflow:hidden;
+  padding-block:13px;
+  background:linear-gradient(108deg,#0c1d34 0%,#14284b 58%,#1d3c60 100%);
+  box-shadow:0 5px 16px #081d3630;
+}
+.passenger-shell .topbar::after {
+  content:"";
+  position:absolute;
+  inset:auto 0 0 0;
+  height:4px;
+  background:repeating-linear-gradient(90deg,var(--yellow) 0 36px,transparent 36px 52px);
+}
+.passenger-shell .topbar-inner { min-height:58px }
+.passenger-shell .brand { gap:13px }
+.passenger-shell .brand>a {
+  width:48px;
+  height:48px;
+  display:grid;
+  place-items:center;
+  background:#f2c230;
+  border-radius:50%;
+  box-shadow:0 3px 0 #a77d12,0 0 0 4px #ffffff19;
+}
+.passenger-shell .brand>a img { width:34px; height:31px; filter:brightness(.45) sepia(1) saturate(1.5) hue-rotate(177deg) }
+.passenger-shell .topbar h1 { color:white; font-size:30px; letter-spacing:.01em }
+.passenger-shell .subtitle { color:#d6e2ef; font-size:15px }
+.passenger-shell .topbar form { z-index:1 }
+.passenger-shell .topbar .btn {
+  border:1px solid #f8d45a;
+  border-radius:6px;
+  box-shadow:0 3px 0 #9f7717;
+  padding-inline:20px;
+}
+.passenger-shell .topbar .btn:hover { background:#ffda5a; transform:translateY(-1px) }
+.passenger-shell .main-nav {
+  border:0;
+  background:var(--navy);
+  box-shadow:0 5px 12px #081b3124;
+}
+.passenger-shell .nav-row { gap:9px; min-height:57px; align-items:stretch }
+.passenger-shell .nav-btn {
+  color:#e1e9f1;
+  font-weight:700;
+  padding-inline:19px;
+  transition:color .18s,background .18s;
+}
+.passenger-shell .nav-btn:hover { color:#fff; background:#ffffff12 }
+.passenger-shell .nav-btn[aria-current="page"] { color:var(--yellow) }
+.passenger-shell .nav-btn[aria-current="page"]::after { border:0; height:4px; background:var(--yellow); inset:auto 12px 0; border-radius:4px 4px 0 0 }
+.passenger-shell .main-content { padding-block:26px 80px }
+.passenger-shell #view-book,.passenger-shell #view-pnr { scroll-margin-top:78px }
+.passenger-welcome {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:350px;
+  display:grid;
+  grid-template-columns:minmax(340px,.84fr) minmax(0,1.16fr);
+  align-items:center;
+  color:white;
+  border:1px solid #31496a;
+  border-radius:15px;
+  margin-bottom:29px;
+  background:linear-gradient(112deg,#102443 0%,#14284b 53%,#193956 100%);
+  box-shadow:0 16px 34px #14284b20,0 3px 0 #9d7a1c;
+}
+.passenger-welcome::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0 auto 0 0;
+  width:54%;
+  background:radial-gradient(ellipse at 15% 15%,#f2c23017,transparent 46%),repeating-linear-gradient(135deg,#ffffff07 0 1px,transparent 1px 15px);
+  pointer-events:none;
+}
+.welcome-copy { position:relative; z-index:2; padding:40px 0 35px clamp(28px,4vw,61px) }
+.welcome-kicker { display:flex; align-items:center; gap:10px; color:#f2d76f; font:700 15px/1.2 "Barlow Condensed",sans-serif; letter-spacing:.15em }
+.signal-dot { width:10px; height:10px; border-radius:50%; background:#52d28c; box-shadow:0 0 0 4px #52d28c23,0 0 18px #52d28c8c }
+.kicker-rule { height:1px; width:48px; background:#f2c23080 }
+.welcome-copy h2 { margin:19px 0 0; color:white; font:800 clamp(43px,5vw,72px)/.92 "Barlow Condensed",sans-serif; letter-spacing:-.02em }
+.welcome-copy h2 span { color:var(--yellow) }
+.welcome-description { max-width:360px; color:#d8e2eb; font-size:17px; margin:15px 0 21px }
+.welcome-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+.passenger-shell .welcome-actions .portal-view-action { min-height:46px; border-radius:6px; border:1px solid transparent; padding:10px 18px; font:700 16px/1.2 "Atkinson Hyperlegible",sans-serif; cursor:pointer }
+.portal-primary-action { color:#14284b!important; background:var(--yellow)!important; box-shadow:0 4px 0 #ab8319; gap:12px }
+.portal-primary-action:hover { background:#ffda5a!important; transform:translateY(-2px) }
+.portal-primary-action svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.portal-secondary-action { color:white!important; border-color:#ffffff59!important; background:#ffffff0d!important }
+.portal-secondary-action:hover { background:#ffffff1e!important }
+.welcome-footnote { display:flex; align-items:center; gap:10px; margin-top:29px; color:#b7c7d5; font:700 13px/1 "Barlow Condensed",sans-serif; letter-spacing:.12em }
+.welcome-footnote span { color:var(--yellow); border:1px solid #f2c2308c; padding:5px 7px; border-radius:3px }
+.portal-art { position:relative; isolation:isolate; align-self:stretch; min-height:315px; overflow:hidden; perspective:1000px; background:linear-gradient(#a3d1e7,#e4e6d8 63%,#586b72 100%) }
+.portal-art::before { content:""; position:absolute; z-index:1; inset:0; background:linear-gradient(90deg,#14284b 0,transparent 24%),linear-gradient(0deg,#112a4a99,transparent 42%); pointer-events:none }
+.portal-art::after { content:""; position:absolute; z-index:1; inset:auto 0 0; height:5px; background:var(--yellow); box-shadow:0 -3px 0 #14284b66 }
+.portal-scene { position:absolute; left:-8%; bottom:-7%; width:139%; aspect-ratio:1440/660; transform:perspective(900px) rotateY(-5deg) rotateX(2deg); transform-style:preserve-3d; animation:concourse-drift 7s ease-in-out infinite alternate }
+.portal-scene>.layer { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+.portal-scene .train { position:absolute; inset:0 }
+.portal-scene .coaches { position:absolute; width:264.58333%; height:60.60606%; left:67.36111%; top:21.51515%; transform-origin:0 54.5%; transform:perspective(106.5cqw) rotateY(63deg) }
+.portal-scene .cab { z-index:1 }
+.portal-scene .train { z-index:2 }
+.portal-scene .platform { z-index:3 }
+.platform-sign { position:absolute; z-index:4; top:22px; right:24px; min-width:125px; padding:9px 11px 10px; color:var(--navy); background:linear-gradient(145deg,#ffdd57,#efb91c); border:2px solid #0c1e36; outline:1px solid #f2c230; box-shadow:5px 6px 0 #091d3c6b, inset 0 0 0 2px #fff4b9; transform:perspective(400px) rotateY(-12deg) rotateZ(2deg); animation:sign-sway 5s ease-in-out infinite alternate }
+.platform-sign span { display:block; margin-bottom:6px; font:700 10px/1 "Barlow Condensed",sans-serif; letter-spacing:.16em }
+.platform-sign strong { display:block; font:800 23px/.88 "Barlow Condensed",sans-serif; letter-spacing:.035em }
+.platform-caption { position:absolute; z-index:4; right:22px; bottom:20px; display:flex; align-items:center; gap:8px; color:#fff; font:700 11px/1 "Barlow Condensed",sans-serif; letter-spacing:.14em; text-shadow:0 1px 4px #071729 }
+.platform-caption i { width:8px; height:8px; border-radius:50%; background:#78e4a6; box-shadow:0 0 10px #7de8ae }
+@keyframes concourse-drift { from { transform:perspective(900px) rotateY(-5deg) rotateX(2deg) translateY(3px) } to { transform:perspective(900px) rotateY(-5deg) rotateX(2deg) translateY(-5px) } }
+@keyframes sign-sway { from { transform:perspective(400px) rotateY(-12deg) rotateZ(2deg) translateY(0) } to { transform:perspective(400px) rotateY(-9deg) rotateZ(1deg) translateY(-3px) } }
+.passenger-shell .view-section>.card { background:var(--paper); border:1px solid #d1dbe2; border-radius:10px; box-shadow:0 5px 15px #122a4510,0 2px 0 #d3dde2; padding:clamp(18px,2.4vw,30px); margin-bottom:22px }
+.passenger-shell .card-header { gap:14px; margin-bottom:20px; align-items:center }
+.passenger-shell .card-header h2 { color:var(--navy); font-size:clamp(28px,3vw,40px); line-height:1 }
+.passenger-shell .card-header h3 { color:var(--navy); font-size:clamp(24px,2.4vw,32px); line-height:1.1 }
+.passenger-shell .muted { color:#526477 }
+.passenger-shell .view-book .card-header,.passenger-shell #view-book .card-header { padding-bottom:15px; border-bottom:1px solid #d8e0e5 }
+.passenger-shell #view-book>.card:first-child .card-header::before { content:""; align-self:stretch; width:5px; min-height:46px; flex:none; background:var(--yellow); border-radius:3px }
+.passenger-shell #view-book>.card:first-child .card-header>div { flex:1 }
+.passenger-shell #view-book .search-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px }
+.passenger-shell .search-grid .field { min-width:0 }
+.passenger-shell .search-grid label { font:700 15px/1.3 "Atkinson Hyperlegible",sans-serif; color:#425976 }
+.passenger-shell .search-grid select,.passenger-shell .search-grid input { min-height:48px; border:1px solid #aebbc4; border-radius:5px; box-shadow:inset 0 2px 3px #14284b0b; color:#14284b }
+.passenger-shell .search-grid select:focus,.passenger-shell .search-grid input:focus { border-color:#176a91 }
+.passenger-shell .search-actions { grid-column:1/-1; padding-top:7px; border-top:1px dashed #ccd5db }
+.passenger-shell .btn { border-radius:5px; transition:transform .18s,box-shadow .18s,background .18s }
+.passenger-shell .btn-primary { background:var(--yellow); border-color:#dfae18; box-shadow:0 3px 0 #a97d11; color:#14284b }
+.passenger-shell .btn-primary:hover { background:#ffda5a; transform:translateY(-1px); box-shadow:0 4px 0 #a97d11 }
+.passenger-shell .btn-secondary { border-color:#c9d2d8; background:#fff; color:#14284b }
+.passenger-shell .btn-secondary:hover { background:#edf3f5 }
+.passenger-shell .table-wrapper { border:1px solid #cdd8df; border-radius:7px }
+.passenger-shell table { border-collapse:collapse; color:#26384b; font-size:15px }
+.passenger-shell thead th { padding:13px 12px; color:white; background:#14284b; border-color:#344966; font:700 15px/1.2 "Barlow Condensed",sans-serif; letter-spacing:.045em; text-transform:uppercase }
+.passenger-shell tbody td { padding:13px 12px; border-color:#e3e8eb }
+.passenger-shell tbody tr:nth-child(even) { background:#f5f7f6 }
+.passenger-shell tbody tr:hover { background:#fff8df }
+.passenger-shell .badge { border-radius:3px; letter-spacing:.02em }
+.passenger-shell .badge-info { background:#e6edf3; color:#233d5b }
+.passenger-shell .ticket-card { position:relative; overflow:hidden; background:#fff9e8; border:1px solid #e1cb86; border-left:5px solid var(--yellow); box-shadow:0 7px 18px #14284b14 }
+.passenger-shell .ticket-card::after { content:""; position:absolute; top:0; right:0; width:105px; height:105px; pointer-events:none; opacity:.12; background:repeating-linear-gradient(135deg,transparent 0 7px,#14284b 7px 9px) }
+.passenger-shell #view-pnr .card-header:first-child { align-items:flex-start }
+.passenger-shell #view-pnr>.card:first-child { background:linear-gradient(112deg,#fffefa 0,#fffefa 70%,#f8f0d9 100%) }
+.passenger-shell .pnr-form input { border-color:#aebbc4; border-radius:5px }
+.passenger-shell .ticket-grid { gap:13px 18px }
+.passenger-shell .ticket-kv { padding:10px 12px; background:#ffffff9c; border-left:2px solid #d8b642 }
+.passenger-shell .ticket-kv span { font-family:"Barlow Condensed",sans-serif; letter-spacing:.08em }
+.passenger-shell .alert-banner { border-radius:6px; box-shadow:0 4px 12px #14284b10 }
+.passenger-shell dialog { border-radius:9px; border:1px solid #9eacb6; box-shadow:0 28px 85px #051a3280 }
+.passenger-shell dialog::backdrop { background:#071a31b8; backdrop-filter:blur(3px) }
+.passenger-shell .dialog-header,.passenger-shell .dialog-footer { background:#eff2f1; border-color:#d4dde1 }
+.passenger-shell .dialog-header { border-top:5px solid var(--yellow) }
+.passenger-shell #book-summary-box { color:#143659; background:#edf3f5; border-left:4px solid var(--yellow) }
+.passenger-shell .fare-total-bar { background:#14284b; color:white; border-radius:5px }
+.passenger-shell .fare-total-bar strong { color:var(--yellow); font:800 23px "Barlow Condensed",sans-serif }
+.passenger-shell .main-nav :focus-visible,.passenger-shell .topbar :focus-visible { outline-color:var(--yellow); outline-offset:-2px }
+@media(max-width:860px) {
+  .passenger-welcome { min-height:315px; grid-template-columns:minmax(290px,.95fr) minmax(0,1.05fr) }
+  .welcome-copy { padding-left:30px }
+  .welcome-copy h2 { font-size:clamp(42px,6.5vw,58px) }
+  .passenger-shell #view-book .search-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:620px) {
+  .passenger-shell .topbar { padding-block:10px }
+  .passenger-shell .brand>a { width:40px; height:40px }
+  .passenger-shell .brand>a img { width:29px; height:27px }
+  .passenger-shell .topbar h1 { font-size:26px }
+  .passenger-shell .topbar .btn { padding-inline:13px; min-height:38px }
+  .passenger-shell .nav-row { gap:2px }
+  .passenger-shell .nav-btn { padding-inline:13px; font-size:15px }
+  .passenger-shell .main-content { padding-top:17px }
+  .passenger-welcome { display:block; min-height:0; margin-bottom:20px }
+  .welcome-copy { padding:25px 22px 21px }
+  .welcome-copy h2 { margin-top:14px; font-size:47px }
+  .welcome-description { max-width:290px; font-size:16px; margin:11px 0 17px }
+  .welcome-footnote { display:none }
+  .portal-art { min-height:210px; height:55vw; max-height:275px; border-top:1px solid #ffffff25 }
+  .portal-scene { left:-9%; bottom:-12%; width:151% }
+  .platform-sign { top:12px; right:13px; min-width:95px; padding:7px 8px }
+  .platform-sign span { font-size:9px }
+  .platform-sign strong { font-size:19px }
+  .platform-caption { right:12px; bottom:12px; font-size:10px }
+  .passenger-shell .view-section>.card { padding:18px 15px; margin-bottom:16px }
+  .passenger-shell .card-header { align-items:flex-start; flex-wrap:wrap; margin-bottom:15px }
+  .passenger-shell #view-book .search-grid { gap:12px 10px }
+  .passenger-shell #view-book .search-grid .field { grid-column:span 2 }
+  .passenger-shell #view-book .search-actions { grid-column:1/-1 }
+  .passenger-shell .search-actions .btn { flex:1; padding-inline:9px }
+  .passenger-shell #view-book>.card:nth-child(2) .card-header { align-items:center }
+  .passenger-shell table { min-width:840px }
+  .passenger-shell #view-pnr .table-wrapper { max-height:none; overflow:visible; border:0; border-radius:0; background:transparent }
+  .passenger-shell #view-pnr table { min-width:0; border-spacing:0 }
+  .passenger-shell #view-pnr thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap }
+  .passenger-shell #view-pnr tbody { display:grid; gap:12px }
+  .passenger-shell #view-pnr tbody tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:7px; border:1px solid #cbd7de; border-radius:7px; background:#fffefa; box-shadow:0 4px 10px #14284b0e }
+  .passenger-shell #view-pnr tbody tr:hover { background:#fffefa }
+  .passenger-shell #view-pnr tbody td { display:flex; min-width:0; flex-direction:column; align-items:flex-start; gap:4px; border:0; border-bottom:1px dashed #d4dde2; padding:10px 9px; overflow-wrap:anywhere }
+  .passenger-shell #view-pnr tbody td::before { content:attr(data-label); color:#56697b; font:700 13px/1.15 "Barlow Condensed",sans-serif; letter-spacing:.06em; text-transform:uppercase }
+  .passenger-shell #view-pnr tbody td:first-child { grid-column:1/-1; flex-direction:row; align-items:center; justify-content:space-between; border-bottom:1px solid #d4dde2 }
+  .passenger-shell #view-pnr tbody td:first-child::before { color:#14284b }
+  .passenger-shell #view-pnr tbody td.actions-cell { grid-column:1/-1; flex-direction:row; flex-wrap:wrap; align-items:center; gap:7px; border-bottom:0 }
+  .passenger-shell #view-pnr tbody td.actions-cell::before { width:100% }
+  .passenger-shell #view-pnr tbody td.empty-cell { grid-column:1/-1; display:block; border:0; text-align:center }
+  .passenger-shell .pnr-form { align-items:stretch }
+  .passenger-shell .pnr-input-wrap { flex-basis:100% }
+  .passenger-shell .pnr-form>.btn { width:100% }
+  .passenger-shell .inline-controls select { max-width:145px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .portal-scene,.platform-sign { animation:none!important }
+  .passenger-shell .btn { transition:none }
+}

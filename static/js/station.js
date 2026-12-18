@@ -41,6 +41,8 @@ if (stops) {
   const sections = [...navigation.querySelectorAll("[data-section]")];
   let pending = false;
   function fillTrack() {
+    pending = false;
+    if (!stops.isConnected || stops.closest("[hidden]")) return;
     const { top, height } = stops.getBoundingClientRect();
     const distance = Math.max(height * .85, 180);
     const progress = reduced.matches ? 1 : Math.min(1, Math.max(0, (innerHeight * .88 - top) / distance));

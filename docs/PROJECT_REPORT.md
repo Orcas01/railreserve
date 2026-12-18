@@ -1,13 +1,11 @@
-# Railway Reservation Management System - Project Report
+# RailReserve | Technical overview
 
-**Course:** Database Management Systems (`1BCS303`)  
-**Evaluation:** CCA Mini Project (Batch 2026–27)  
 **Database Engine:** MySQL 8.0+ (InnoDB)  
 **Application Stack:** Python (Flask) + HTML5 / CSS3 / Vanilla JavaScript  
 
 ---
 
-## 1. Requirement Analysis & Documentation (CO1)
+## 1. Requirement Analysis & Documentation
 
 ### 1.1 Problem Statement
 Manual or spreadsheet-based railway ticketing suffers from data duplication (repeating passenger and train details on every ticket), inconsistent seat counts, inability to prevent simultaneous overbooking, and slow PNR lookup. The **Railway Reservation Management System** solves this using a normalized **3NF MySQL relational database** paired with a web application that enforces ACID transactions, referential integrity, and instant seat availability updates.
@@ -35,7 +33,7 @@ Manual or spreadsheet-based railway ticketing suffers from data duplication (rep
 
 ---
 
-## 2. ER Diagram & Conceptual Design (CO2)
+## 2. ER Diagram & Conceptual Design
 
 The conceptual model consists of **7 entities**:
 1. `STATIONS`: Master station directory (`station_id` PK, `station_code` UK)
@@ -50,7 +48,7 @@ See [ER_DIAGRAM.md](ER_DIAGRAM.md) and [er_diagram.html](er_diagram.html) for th
 
 ---
 
-## 3. Normalization & Schema Design (CO4)
+## 3. Normalization & Schema Design
 
 ### 3.1 Step-by-Step Normalization (UNF → 1NF → 2NF → 3NF)
 
@@ -88,9 +86,9 @@ Suppose all reservation data were stored in a single flat table:
 
 ---
 
-## 4. SQL Query Development & Optimization (CO3)
+## 4. SQL Query Development & Optimization
 
-The reporting and analytical queries are stored in [`sql/03_queries.sql`](../sql/03_queries.sql) and can also be run inside the app's **SQL Reports** tab:
+The reporting and analytical queries are stored in [`sql/03_queries.sql`](../sql/03_queries.sql) and can also be run inside the app's **Reports** tab.
 - **Multi-Table `INNER JOIN`s:** Route search joins `train_schedules`, `trains`, `train_classes`, and `stations` twice using aliases (`src`, `dst`).
 - **Aggregates (`GROUP BY`, `HAVING`, `COUNT`, `SUM`):** Revenue and seat-sales report filtered to `booking_status = 'Confirmed'`.
 - **Subqueries:** Scalar nested subquery for *Trains Earning Above Average Revenue*; correlated subquery for *Frequent Passengers (>1 booking)*.
@@ -103,8 +101,8 @@ The reporting and analytical queries are stored in [`sql/03_queries.sql`](../sql
 
 ---
 
-## 5. Application Integration (CO5)
+## 5. Application integration
 
-- **Backend (`app.py`, `db.py`):** Exposes full REST CRUD endpoints for Stations, Trains, Train Classes, Schedules, Passengers, Bookings, and SQL Report queries.
-- **Frontend (`templates/index.html`, `static/js/app.js`, `static/css/style.css`):** Responsive 5-tab interface featuring Search & Book, PNR & Cancel, Manage Data (CRUD), ER Diagram & 3NF guide, and SQL Reports.
-- **Error Handling:** MySQL error codes (`1062` duplicate, `1451` foreign key restriction, `3819` check constraint, `2003` connection offline) are translated in `db.py` into clear UI error banners with zero raw stack traces exposed.
+The Flask server routes each signed-in account to a role-specific interface at `/portal`. The admin overview brings together departures, booking lookup, timetable updates and reports. Passengers search for a route and compare the train’s configured classes, select available places, review rules, simulate payment and download a ticket.
+
+The core schema is extended by account, inventory, pricing and verification migrations. See the [setup guide](../README.md) for update steps, email configuration and passenger document handling.

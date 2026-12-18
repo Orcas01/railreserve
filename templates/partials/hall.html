@@ -17,9 +17,6 @@
         <svg viewBox="0 0 28 28" aria-hidden="true"><path d="m5 10 9 9 9-9"/></svg>
       </button>
       <div class="window">
-        {% if preview %}
-        <div class="closed-window"></div>
-        {% else %}
         <form id="{{role}}-form" data-mode="login" novalidate inert aria-labelledby="{{role}}-label">
           <input type="hidden" name="role" value="{{role}}">
           <h2 hidden tabindex="-1"></h2>
@@ -46,8 +43,12 @@
           {% if role == 'passenger' %}
           {{ field('full_name','Full name','signup','text','name','maxlength=100') }}
           {% endif %}
-          {{ field('email','Email address','login signup forgot','email','username','maxlength=120') }}
+          {{ field('email','Email address','login signup forgot send-code verify-code','email','username','maxlength=120') }}
           {% if role == 'passenger' %}
+          <p class="otp-hint" data-modes="send-code">We'll send a one-time code to confirm this email before creating an account.</p>
+          {{ field('otp','Email verification code','verify-code','text','one-time-code','inputmode=numeric maxlength=6 pattern=[0-9]{6}') }}
+          <button type="button" data-modes="verify-code" class="link resend">Send a new code</button>
+          <button type="button" data-modes="signup verify-code" class="link" data-switch="send-code">Use another email</button>
           {{ field('phone','Phone number','signup','tel','tel','maxlength=15') }}
           <div class="pair" data-modes="signup">
             {{ field('age','Age','signup','number','off','min=1 max=120') }}
@@ -59,13 +60,13 @@
           <p class="result" role="status" aria-live="polite"></p>
           <button class="button submit">Log in</button>
           {% if role == 'passenger' %}
+          <button type="button" class="link switch" data-modes="send-code" data-switch="verify-code">I already have a code</button>
           <p data-modes="login" class="switch">New to RailReserve? <button class="link" type="button" data-switch="signup">Sign up</button></p>
           {% else %}
           <p data-modes="login" class="internal">For authorized staff only</p>
           {% endif %}
-          <button class="link switch" data-modes="signup forgot reset" type="button" data-switch="login">Back to login</button>
+          <button class="link switch" data-modes="signup forgot reset send-code verify-code" type="button" data-switch="login">Back to login</button>
         </form>
-        {% endif %}
         <button class="shutter" aria-controls="{{role}}-form">
           <span class="emblem">
             <svg viewBox="0 0 64 64" aria-hidden="true">

@@ -6,49 +6,76 @@
   <link rel="icon" href="/static/assets/mark.svg">
   <title>RailReserve | {{ "Admin" if admin else "Passenger" }} portal</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="/static/css/admin.css">
 </head>
-<body data-role="{{ g.account.role }}">
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <a href="/" aria-label="RailReserve home"><img width="48" height="42" src="/static/assets/mark.svg" alt=""></a>
-        <div>
-          <h1>RailReserve</h1>
-          <p class="subtitle">{{ "Administrator" if admin else g.account.full_name }}</p>
-        </div>
-      </div>
-      {% if admin %}
-      <div id="db-status-pill" class="status-pill status-checking" role="status" aria-live="polite">Checking MySQL...</div>
-      {% endif %}
+<body{% if not admin %} class="passenger-shell"{% endif %} data-role="{{ g.account.role }}">
+  <aside class="rail">
+    <a class="rail-logo" href="/"><img width="40" height="36" src="/static/assets/mark.svg" alt="">RailReserve</a>
+    <span class="rail-label">Administrator</span>
+    <nav class="rail-nav" aria-label="Operations">
+      {% for key, title, icon in [
+        ('schema','Overview','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'),
+        ('book','Book ticket','M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M15 5v2m0 4v2m0 4v2'),
+        ('pnr','Bookings','M5 4h14v18l-4-2-3 2-3-2-4 2z M9 9h6m-6 5h5'),
+        ('manage','Manage','M4 6h8m4 0h4M4 12h3m4 0h9M4 18h10m4 0h2M12 4h4v4h-4zM7 10h4v4H7zM14 16h4v4h-4z'),
+        ('sqllab','Reports','M3 3v18h18M7 16v-4m5 4V6m5 10V9')
+      ] %}
+      <button class="nav-btn" type="button" data-view="{{key}}" {% if key=='schema' %}aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{icon}}"/></svg>{{title}}</button>
+      {% endfor %}
+    </nav>
+    <div class="rail-bottom">
+      <div id="db-status-pill" role="status">Connecting…</div>
       <form action="/logout" method="post">
         <input type="hidden" name="token" value="{{ session.logout_token }}">
-        <button class="btn btn-secondary">Log out</button>
+        <button>Sign out ↗</button>
       </form>
     </div>
-  </header>
-
-  <nav class="main-nav" aria-label="Primary sections">
-    <div class="container nav-row">
-      <button type="button" class="nav-btn" data-view="book" aria-current="page">Book Ticket</button>
-      <button type="button" class="nav-btn" data-view="pnr">PNR &amp; Cancel</button>
-{% if admin %}
-      <button type="button" class="nav-btn" data-view="manage">Manage Data (CRUD)</button>
-      <button type="button" class="nav-btn" data-view="schema">ER Diagram &amp; 3NF</button>
-      <button type="button" class="nav-btn" data-view="sqllab">SQL Reports</button>
-{% endif %}
-    </div>
-  </nav>
-
+  </aside>
   <main class="container main-content">
+    <header class="workspace-title">
+      <div><span id="ops-date"></span><h1 id="workspace-name">Operations overview</h1></div>
+      <div class="ops-actions">
+        <button class="btn btn-secondary" id="refresh-desk" title="Refresh records">↻ Refresh</button>
+        <button class="btn btn-primary" id="schedule-new" data-create="schedules">+ Add departure</button>
+      </div>
+    </header>
     <!-- Live Status / Error Alert Banner -->
     <div id="alert-region" class="alert-banner" role="status" aria-live="polite" hidden>
       <span id="alert-text"></span>
       <button type="button" id="alert-close" class="alert-close" aria-label="Dismiss message">&times;</button>
     </div>
 
+{% if not admin %}
+    <section class="passenger-welcome" aria-labelledby="passenger-welcome-title">
+      <div class="welcome-copy">
+        <p class="welcome-kicker"><span class="signal-dot" aria-hidden="true"></span> PASSENGER CONCOURSE <span class="kicker-rule" aria-hidden="true"></span></p>
+        <h2 id="passenger-welcome-title">Welcome aboard,<br><span>{{ (g.account.full_name.split() | first) or "traveler" }}.</span></h2>
+        <p class="welcome-description">Your journeys, tickets and travel details all start here.</p>
+        <div class="welcome-actions">
+          <button type="button" class="portal-view-action portal-primary-action" data-portal-view="book">
+            Plan a journey
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="portal-view-action portal-secondary-action" data-portal-view="pnr">My tickets</button>
+        </div>
+        <div class="welcome-footnote"><span aria-hidden="true">01</span> PLAN&nbsp; · &nbsp;BOOK&nbsp; · &nbsp;TRAVEL</div>
+      </div>
+      <div class="portal-art" role="img" aria-label="A blue express train waiting at an Indian railway platform">
+        <div class="portal-scene">
+          {% include 'partials/station.svg' %}
+          <div class="train">{% include 'partials/train.html' %}</div>
+          {% include 'partials/platform.svg' %}
+        </div>
+        <div class="platform-sign"><span>RAILRESERVE</span><strong>YOUR<br>JOURNEY</strong></div>
+        <span class="platform-caption"><i aria-hidden="true"></i> READY WHEN YOU ARE</span>
+      </div>
+    </section>
+{% endif %}
+
 {% if admin %}
     <!-- Summary KPI Strip -->
-    <section class="stats-grid" aria-label="Database summary metrics">
+    <section class="stats-grid" aria-label="Operations totals">
       <article class="stat-card">
         <span class="stat-label">Stations</span>
         <strong id="stat-stations" class="stat-value">-</strong>
@@ -58,26 +85,26 @@
         <strong id="stat-trains" class="stat-value">-</strong>
       </article>
       <article class="stat-card">
-        <span class="stat-label">Upcoming Schedules</span>
+        <span class="stat-label">Upcoming</span>
         <strong id="stat-schedules" class="stat-value">-</strong>
       </article>
       <article class="stat-card">
-        <span class="stat-label">Confirmed Bookings</span>
+        <span class="stat-label">Confirmed tickets</span>
         <strong id="stat-bookings" class="stat-value">-</strong>
       </article>
       <article class="stat-card">
-        <span class="stat-label">Confirmed Revenue</span>
+        <span class="stat-label">Booked value</span>
         <strong id="stat-revenue" class="stat-value">-</strong>
       </article>
     </section>
 
 {% endif %}
     <!-- VIEW 1: SEARCH & BOOK -->
-    <section id="view-book" class="view-section">
+    <section id="view-book" class="view-section" hidden{% if not admin %} tabindex="-1"{% endif %}>
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>Search Available Trains</h2>
+            <h2>Find a departure</h2>
             <p class="muted">Search trains by source station, destination station, date, and coach class.</p>
           </div>
         </div>
@@ -147,7 +174,7 @@
     </section>
 
     <!-- VIEW 2: PNR LOOKUP & CANCELLATION -->
-    <section id="view-pnr" class="view-section" hidden>
+    <section id="view-pnr" class="view-section"{% if not admin %} tabindex="-1"{% endif %} hidden>
       <div class="card">
         <div class="card-header">
           <div>
@@ -159,19 +186,12 @@
           <form id="pnr-search-form" class="pnr-form">
             <div class="field pnr-input-wrap">
               <label for="pnr-input">PNR Number</label>
-              <input type="text" id="pnr-input" name="pnr" placeholder="e.g. PNR1002001" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+              <input type="text" id="pnr-input" name="pnr" placeholder="Enter PNR" required autocomplete="off" autocapitalize="characters" spellcheck="false">
             </div>
             <button type="submit" class="btn btn-primary">Check PNR</button>
           </form>
         </search>
 {% if admin %}
-        <div class="sample-pnrs">
-          <span class="muted">Sample PNRs:</span>
-          <button type="button" class="chip-btn" data-pnr="PNR1002001">PNR1002001</button>
-          <button type="button" class="chip-btn" data-pnr="PNR1002002">PNR1002002</button>
-          <button type="button" class="chip-btn" data-pnr="PNR1002006">PNR1002006 (Cancelled)</button>
-        </div>
-
 {% endif %}
         <div id="pnr-result-box" class="ticket-card" hidden></div>
       </div>
@@ -180,6 +200,7 @@
         <div class="card-header">
           <h3 id="recent-bookings-title">{{ "All bookings" if admin else "My bookings" }}</h3>
           <div class="inline-controls">
+            <input class="live-search" id="booking-search" type="search" aria-label="Filter bookings" placeholder="Passenger, PNR or train">
             <label for="booking-status-filter" class="sr-only">Filter by booking status</label>
             <select id="booking-status-filter">
               <option value="">All Statuses</option>
@@ -215,8 +236,8 @@
       <div class="card">
         <div class="card-header wrap-header">
           <div>
-            <h2>Database Master Management (CRUD)</h2>
-            <p class="muted">Add, view, edit, and remove stations, trains, schedules, and passenger records.</p>
+            <h2>Network records</h2>
+            <p class="muted">Search records or select an action.</p>
           </div>
           <div class="subnav" role="group" aria-label="Manage entity type">
             <button type="button" class="subnav-btn" data-entity="stations" aria-pressed="true">Stations</button>
@@ -227,7 +248,8 @@
         </div>
 
         <div class="crud-toolbar">
-          <h3 id="crud-section-title">Stations Master</h3>
+          <h3 id="crud-section-title">Stations</h3>
+          <input class="live-search" id="manage-search" type="search" placeholder="Filter records" aria-label="Filter records">
           <div class="inline-controls">
             <button type="button" id="crud-secondary-btn" class="btn btn-secondary" hidden>+ Add Train Class</button>
             <button type="button" id="crud-add-btn" class="btn btn-primary">+ Add Station</button>
@@ -243,188 +265,14 @@
       </div>
     </section>
 
-    <!-- VIEW 4: ER DIAGRAM & 3NF NORMALIZATION -->
-    <section id="view-schema" class="view-section" hidden>
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2>Entity-Relationship (ER) Diagram (CO2)</h2>
-            <p class="muted">7-table normalized conceptual design showing Primary Keys (PK), Foreign Keys (FK), and cardinalities.</p>
-          </div>
-        </div>
-        <div class="er-svg-wrap">
-          <svg viewBox="0 0 1080 560" class="er-svg" role="img" aria-label="Railway Reservation System Entity Relationship Diagram showing Stations, Trains, Train Classes, Train Schedules, Passengers, Bookings, and Payments">
-            <defs>
-              <marker id="arrow-many" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-                <path d="M0,1 L9,5 L0,9" fill="none" stroke="#1d6fa5" stroke-width="1.6"/>
-              </marker>
-            </defs>
-
-            <!-- Relationship Connectors -->
-            <!-- stations -> trains (source & dest) -->
-            <line x1="210" y1="95" x2="330" y2="95" stroke="#1d6fa5" stroke-width="2" marker-end="url(#arrow-many)"/>
-            <text x="232" y="84" class="er-rel">1 : N (source)</text>
-            <line x1="210" y1="135" x2="330" y2="135" stroke="#1d6fa5" stroke-width="2" marker-end="url(#arrow-many)"/>
-            <text x="232" y="152" class="er-rel">1 : N (dest)</text>
-
-            <!-- trains -> train_classes -->
-            <line x1="570" y1="95" x2="700" y2="95" stroke="#1d6fa5" stroke-width="2" marker-end="url(#arrow-many)"/>
-            <text x="598" y="84" class="er-rel">1 : N (offers)</text>
-
-            <!-- trains -> train_schedules -->
-            <line x1="450" y1="225" x2="450" y2="300" stroke="#1d6fa5" stroke-width="2" marker-end="url(#arrow-many)"/>
-            <text x="458" y="268" class="er-rel">1 : N (runs_on)</text>
-
-            <!-- train_classes -> train_schedules -->
-            <path d="M 790 215 L 790 365 L 580 365" fill="none" stroke="#1d6fa5" stroke-width="2" marker-end="url(#arrow-many)"/>
-            <text x="640" y="355" class="er-rel">1 : N (allocates)</text>
-
-            <!-- passengers -> bookings -->
-            <line x1="210" y1="400" x2="330" y2="400" stroke="#1d6fa5" stroke-width="2" marker-end="url(#arrow-many)" opacity="0"/>
-            <line x1="210" y1="380" x2="115" y2="380" stroke="#1d6fa5" stroke-width="2" opacity="0"/>
-
-            <!-- train_schedules -> bookings -->
-            <line x1="580" y1="420" x2="695" y2="420" stroke="#1d6fa5" stroke-width="2" marker-end="url(#arrow-many)"/>
-            <text x="598" y="409" class="er-rel">1 : N (reserves)</text>
-
-            <!-- passengers -> bookings -->
-            <path d="M 115 390 L 115 510 L 695 510 L 695 470" fill="none" stroke="#1d6fa5" stroke-width="2" marker-end="url(#arrow-many)"/>
-            <text x="340" y="528" class="er-rel">1 : N (makes booking)</text>
-
-            <!-- bookings -> payments -->
-            <line x1="910" y1="415" x2="945" y2="415" stroke="#15803d" stroke-width="2"/>
-            <path d="M 885 385 L 950 385 L 950 280" fill="none" stroke="#15803d" stroke-width="2"/>
-            <text x="900" y="325" class="er-rel" fill="#15803d">1 : 1 (paid_by)</text>
-
-            <!-- Entity: STATIONS -->
-            <g transform="translate(20, 40)">
-              <rect width="190" height="145" rx="8" class="er-box"/>
-              <rect width="190" height="32" rx="8" class="er-head"/>
-              <text x="12" y="21" class="er-title">STATIONS</text>
-              <text x="12" y="52" class="er-attr"><tspan class="er-pk">PK</tspan> station_id</text>
-              <text x="12" y="72" class="er-attr"><tspan class="er-uk">UK</tspan> station_code</text>
-              <text x="12" y="92" class="er-attr">station_name</text>
-              <text x="12" y="112" class="er-attr">city</text>
-              <text x="12" y="132" class="er-attr">state</text>
-            </g>
-
-            <!-- Entity: TRAINS -->
-            <g transform="translate(330, 30)">
-              <rect width="240" height="195" rx="8" class="er-box"/>
-              <rect width="240" height="32" rx="8" class="er-head"/>
-              <text x="12" y="21" class="er-title">TRAINS</text>
-              <text x="12" y="52" class="er-attr"><tspan class="er-pk">PK</tspan> train_id</text>
-              <text x="12" y="72" class="er-attr"><tspan class="er-uk">UK</tspan> train_number</text>
-              <text x="12" y="92" class="er-attr">train_name, train_type</text>
-              <text x="12" y="112" class="er-attr"><tspan class="er-fk">FK</tspan> source_station_id</text>
-              <text x="12" y="132" class="er-attr"><tspan class="er-fk">FK</tspan> destination_station_id</text>
-              <text x="12" y="152" class="er-attr">departure_time</text>
-              <text x="12" y="172" class="er-attr">arrival_time</text>
-            </g>
-
-            <!-- Entity: TRAIN_CLASSES -->
-            <g transform="translate(700, 40)">
-              <rect width="200" height="175" rx="8" class="er-box"/>
-              <rect width="200" height="32" rx="8" class="er-head"/>
-              <text x="12" y="21" class="er-title">TRAIN_CLASSES</text>
-              <text x="12" y="52" class="er-attr"><tspan class="er-pk">PK</tspan> class_id</text>
-              <text x="12" y="72" class="er-attr"><tspan class="er-fk">FK</tspan> train_id</text>
-              <text x="12" y="92" class="er-attr"><tspan class="er-uk">UK</tspan> class_code (SL/3A/2A/1A/CC)</text>
-              <text x="12" y="112" class="er-attr">total_seats</text>
-              <text x="12" y="132" class="er-attr">base_fare</text>
-            </g>
-
-            <!-- Entity: PASSENGERS -->
-            <g transform="translate(20, 240)">
-              <rect width="190" height="150" rx="8" class="er-box"/>
-              <rect width="190" height="32" rx="8" class="er-head"/>
-              <text x="12" y="21" class="er-title">PASSENGERS</text>
-              <text x="12" y="52" class="er-attr"><tspan class="er-pk">PK</tspan> passenger_id</text>
-              <text x="12" y="72" class="er-attr">full_name</text>
-              <text x="12" y="92" class="er-attr"><tspan class="er-uk">UK</tspan> email, phone</text>
-              <text x="12" y="112" class="er-attr">age, gender</text>
-              <text x="12" y="132" class="er-attr">created_at</text>
-            </g>
-
-            <!-- Entity: TRAIN_SCHEDULES -->
-            <g transform="translate(330, 300)">
-              <rect width="250" height="165" rx="8" class="er-box"/>
-              <rect width="250" height="32" rx="8" class="er-head"/>
-              <text x="12" y="21" class="er-title">TRAIN_SCHEDULES</text>
-              <text x="12" y="52" class="er-attr"><tspan class="er-pk">PK</tspan> schedule_id</text>
-              <text x="12" y="72" class="er-attr"><tspan class="er-fk">FK</tspan> train_id</text>
-              <text x="12" y="92" class="er-attr"><tspan class="er-fk">FK</tspan> class_id</text>
-              <text x="12" y="112" class="er-attr"><tspan class="er-uk">UK</tspan> journey_date</text>
-              <text x="12" y="132" class="er-attr">available_seats</text>
-              <text x="12" y="152" class="er-attr">status (Scheduled/Delayed/Cancelled)</text>
-            </g>
-
-            <!-- Entity: BOOKINGS -->
-            <g transform="translate(695, 325)">
-              <rect width="215" height="175" rx="8" class="er-box"/>
-              <rect width="215" height="32" rx="8" class="er-head"/>
-              <text x="12" y="21" class="er-title">BOOKINGS</text>
-              <text x="12" y="52" class="er-attr"><tspan class="er-pk">PK</tspan> booking_id</text>
-              <text x="12" y="72" class="er-attr"><tspan class="er-uk">UK</tspan> pnr_number</text>
-              <text x="12" y="92" class="er-attr"><tspan class="er-fk">FK</tspan> passenger_id</text>
-              <text x="12" y="112" class="er-attr"><tspan class="er-fk">FK</tspan> schedule_id</text>
-              <text x="12" y="132" class="er-attr">seats_booked, total_fare</text>
-              <text x="12" y="152" class="er-attr">booking_status, booking_date</text>
-            </g>
-
-            <!-- Entity: PAYMENTS -->
-            <g transform="translate(860, 115)">
-              <rect width="205" height="165" rx="8" class="er-box"/>
-              <rect width="205" height="32" rx="8" class="er-head er-head-green"/>
-              <text x="12" y="21" class="er-title">PAYMENTS</text>
-              <text x="12" y="52" class="er-attr"><tspan class="er-pk">PK</tspan> payment_id</text>
-              <text x="12" y="72" class="er-attr"><tspan class="er-fk">FK</tspan> <tspan class="er-uk">UK</tspan> booking_id</text>
-              <text x="12" y="92" class="er-attr">amount, payment_mode</text>
-              <text x="12" y="112" class="er-attr">payment_status</text>
-              <text x="12" y="132" class="er-attr"><tspan class="er-uk">UK</tspan> transaction_ref</text>
-              <text x="12" y="152" class="er-attr">paid_at</text>
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2>Database Normalization (UNF &rarr; 1NF &rarr; 2NF &rarr; 3NF)</h2>
-            <p class="muted">How the schema progresses from unnormalized data to Third Normal Form (3NF).</p>
-          </div>
-        </div>
-        <div class="nf-grid">
-          <article class="nf-card">
-            <span class="badge badge-neutral">Step 1: 1NF</span>
-            <h3>Atomic Values &amp; Primary Keys</h3>
-            <p><strong>Problem in UNF:</strong> Storing multiple coach classes like <code>"SL, 3A, 2A"</code> inside one column of <code>trains</code> violates atomicity.</p>
-            <p><strong>Solution:</strong> Every column holds a single atomic value and every table has a surrogate <code>AUTO_INCREMENT</code> Primary Key (e.g., <code>train_classes</code> has 1 row per class).</p>
-          </article>
-          <article class="nf-card">
-            <span class="badge badge-info">Step 2: 2NF</span>
-            <h3>Remove Partial Dependencies</h3>
-            <p><strong>Problem in 1NF:</strong> In a combined booking table, <code>train_name</code> depends only on <code>train_id</code> and <code>full_name</code> depends only on <code>passenger_id</code>, not the full booking key.</p>
-            <p><strong>Solution:</strong> Split master entities into <code>trains</code>, <code>train_classes</code>, and <code>passengers</code>, referenced via Foreign Keys.</p>
-          </article>
-          <article class="nf-card">
-            <span class="badge badge-success">Step 3: 3NF</span>
-            <h3>Remove Transitive Dependencies</h3>
-            <p><strong>Problem in 2NF:</strong> Station <code>city</code>/<code>state</code> depend on <code>station_code</code> (not <code>train_id</code>); <code>available_seats</code> depends on <code>journey_date</code>; <code>transaction_ref</code> depends on payment.</p>
-            <p><strong>Solution:</strong> Isolated <code>stations</code>, <code>train_schedules</code>, and <code>payments</code>. Zero redundant attributes remain!</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
+    {% include 'partials/operations.html' %}
     <!-- VIEW 5: LIVE SQL REPORTS -->
     <section id="view-sqllab" class="view-section" hidden>
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>SQL Reports &amp; Analytics</h2>
-            <p class="muted">Run analytical SQL queries against MySQL and inspect both the query and result set.</p>
+            <h2>Service and revenue reports</h2>
+            <p class="muted">Choose a report to see the latest figures.</p>
           </div>
         </div>
         <div id="sql-query-buttons" class="sql-btn-grid"></div>
@@ -434,7 +282,7 @@
             <h3 id="sql-lab-title"></h3>
             <p id="sql-report-desc" class="muted"></p>
           </div>
-          <pre id="sql-lab-code" class="code-block"></pre>
+          <details class="report-details"><summary>Technical details</summary><pre id="sql-lab-code" class="code-block"></pre></details>
           <div tabindex="0" role="region" aria-labelledby="sql-lab-title" class="table-wrapper">
             <table>
               <thead id="sql-lab-thead"></thead>
@@ -577,6 +425,8 @@
     </form>
   </dialog>
 
+  {% include "partials/mail_settings.html" %}
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script defer src="/static/js/admin.js"></script>
 </body>
 </html>

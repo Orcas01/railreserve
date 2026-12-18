@@ -1,0 +1,34 @@
+<section id="view-schema" class="view-section" aria-label="Operations overview">
+  <div class="ops-layout">
+    <section class="card board-card">
+      <div class="card-header"><h2>Departures</h2><span id="board-count" class="badge badge-info" role="status"></span></div>
+      <div class="ops-filters">
+        <input type="search" id="board-search" placeholder="Find a train, city or code" aria-label="Search departures">
+        <select aria-label="Departure filter" id="board-filter">
+          <option value="upcoming">Upcoming</option><option value="today">Today</option>
+          <option value="delayed">Delayed</option><option value="cancelled">Cancelled</option>
+          <option value="all">All dates</option>
+        </select>
+      </div>
+      <div class="ops-list" id="ops-list"><p class="muted">Loading departures…</p></div>
+      <button class="text-action" data-manage="schedules">Manage all schedules →</button>
+    </section>
+    <aside class="ops-side">
+      <div class="desk-photo">
+        <img src="/static/assets/photos/konkan.jpg" alt="Konkan Railway in the monsoon">
+        <div><span>Ticket desk</span><h2>Find a reservation</h2>
+          <form id="quick-pnr"><input aria-label="Find PNR" name="pnr" required maxlength="12" pattern="[A-Za-z0-9]{1,12}" placeholder="Enter PNR"><button class="btn btn-primary">Find</button></form>
+        </div>
+      </div>
+      <section class="card shortcuts">
+        <h2>Quick actions</h2>
+        <button data-open="book">Book a ticket <span>→</span></button>
+        <button data-create="trains">Add train <span>+</span></button>
+        <button data-create="stations">Add station <span>+</span></button>
+        <button data-create="class">Add travel class <span>+</span></button>
+        <button id="open-mail">Connect Gmail <span>→</span></button>
+        <button data-manage="passengers">Find passenger <span>→</span></button>
+      </section>
+    </aside>
+  </div>
+</section>

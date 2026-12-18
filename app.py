@@ -1,5 +1,5 @@
 """
-Railway Reservation Management System (1BCS303) - Flask Backend
+Railway Reservation Management System - Flask Backend
 Exposes clean REST APIs using explicit parameterized MySQL queries covering
 JOINs, aggregates, subqueries, constraints, and ACID transactions.
 """
@@ -14,10 +14,17 @@ from flask import Flask, g, jsonify, redirect, render_template, request, session
 from mysql.connector import Error as MySQLError
 
 import auth
+from fares import price
+from delivery import email_admin
+from passenger import passenger, init_portal
+from passenger_repository import restore_places, PNR_DETAILS_SQL, departure_closed
 from db import DatabaseError, get_connection, serialize_rows, translate_mysql_error
 
 app = Flask(__name__)
 auth.configure(app)
+app.register_blueprint(passenger)
+app.register_blueprint(email_admin)
+app.cli.add_command(init_portal)
 
 IST = timezone(timedelta(hours=5, minutes=30))
 VALID_TRAIN_TYPES = {"Rajdhani", "Shatabdi", "Express", "Superfast", "Local"}
@@ -289,7 +296,9 @@ def login():
 
 @app.route("/portal")
 def portal():
-    return render_template("index.html", admin=g.account["role"] == "admin")
+    if g.account["role"] == "passenger":
+        return render_template("passenger.html")
+    return render_template("index.html", admin=True)
 
 
 @app.route("/api/health")
@@ -307,7 +316,8 @@ def get_stats():
         SELECT
             (SELECT COUNT(*) FROM stations) AS total_stations,
             (SELECT COUNT(*) FROM trains) AS total_trains,
-            (SELECT COUNT(*) FROM train_schedules WHERE journey_date >= CURDATE()) AS upcoming_schedules,
+            (SELECT COUNT(DISTINCT s.train_id,s.journey_date) FROM train_schedules s JOIN trains t USING(train_id)
+             WHERE s.status<>'Cancelled' AND TIMESTAMP(s.journey_date,t.departure_time)>UTC_TIMESTAMP()+INTERVAL 330 MINUTE) AS upcoming_schedules,
             (SELECT COUNT(*) FROM passengers) AS total_passengers,
             (SELECT COUNT(*) FROM bookings WHERE booking_status = 'Confirmed') AS confirmed_bookings,
             (SELECT COALESCE(SUM(total_fare), 0.00) FROM bookings WHERE booking_status = 'Confirmed') AS total_revenue
@@ -669,17 +679,26 @@ def schedule_rows(filters, upcoming=None):
             tc.total_seats,
             tc.base_fare,
             ts.journey_date,
-            ts.available_seats,
+            ts.available_seats AS unreserved,
+            f.reservation, f.superfast, f.convenience, f.gst,
+            GREATEST(0,ts.available_seats - (SELECT COALESCE(SUM(h.quantity),0) FROM seat_holds h
+              WHERE h.schedule_id=ts.schedule_id AND h.state='active'
+              AND h.expires_at>UTC_TIMESTAMP(6))) AS available_seats,
             ts.status
         FROM train_schedules ts
         INNER JOIN trains t         ON ts.train_id = t.train_id
         INNER JOIN train_classes tc ON ts.class_id = tc.class_id
         INNER JOIN stations src     ON t.source_station_id = src.station_id
         INNER JOIN stations dst     ON t.destination_station_id = dst.station_id
+        LEFT JOIN fare_components f ON f.schedule_id=ts.schedule_id AND f.quota=''
         WHERE {' AND '.join(conditions)}
         ORDER BY ts.journey_date ASC, t.departure_time ASC
     """
-    return run_query(sql, tuple(params))
+    results=run_query(sql, tuple(params))
+    if upcoming or g.account["role"]=="admin":
+        for row in results:
+            row["prices"] = {mode:[price(row,n,mode)["total"] for n in range(1,7)] for mode in ("UPI","regular")}
+    return results
 
 
 @app.route("/api/schedules", methods=["POST"])
@@ -849,49 +868,6 @@ def delete_passenger(passenger_id: int):
 # ----------------------------------------------------------------------------
 # 5. BOOKINGS & PAYMENTS (ATOMIC TRANSACTIONS + EDGE-CASE GUARDS)
 # ----------------------------------------------------------------------------
-PNR_DETAILS_SQL = """
-    SELECT
-        b.booking_id,
-        b.pnr_number,
-        b.seats_booked,
-        b.total_fare,
-        b.booking_status,
-        b.booking_date,
-        p.passenger_id,
-        p.full_name       AS passenger_name,
-        p.email           AS passenger_email,
-        p.phone           AS passenger_phone,
-        p.age             AS passenger_age,
-        p.gender          AS passenger_gender,
-        ts.schedule_id,
-        ts.journey_date,
-        ts.status         AS schedule_status,
-        t.train_number,
-        t.train_name,
-        t.train_type,
-        t.departure_time,
-        t.arrival_time,
-        src.station_code  AS source_code,
-        src.station_name  AS source_name,
-        dst.station_code  AS destination_code,
-        dst.station_name  AS destination_name,
-        tc.class_code,
-        tc.base_fare,
-        pay.payment_mode,
-        pay.payment_status,
-        pay.transaction_ref,
-        pay.paid_at
-    FROM bookings b
-    INNER JOIN passengers p       ON b.passenger_id = p.passenger_id
-    INNER JOIN train_schedules ts ON b.schedule_id = ts.schedule_id
-    INNER JOIN trains t           ON ts.train_id = t.train_id
-    INNER JOIN train_classes tc   ON ts.class_id = tc.class_id
-    INNER JOIN stations src       ON t.source_station_id = src.station_id
-    INNER JOIN stations dst       ON t.destination_station_id = dst.station_id
-    LEFT  JOIN payments pay       ON b.booking_id = pay.booking_id
-"""
-
-
 def booking_scope(pnr):
     """Apply the same ownership test to lookup and locked cancellation reads."""
     if g.account["role"] == "passenger":
@@ -937,6 +913,8 @@ def create_booking():
     )
     schedule_id = parse_positive_int(data["schedule_id"], "Schedule")
     seats_booked = parse_positive_int(data["seats_booked"], "Seats booked", minimum=1, maximum=6)
+    if not isinstance(data["payment_mode"], str):
+        raise ValueError("Choose a payment method.")
     payment_mode = data["payment_mode"].strip()
     if payment_mode not in VALID_PAYMENT_MODES:
         raise ValueError(f"payment_mode must be one of: {', '.join(sorted(VALID_PAYMENT_MODES))}.")
@@ -946,7 +924,7 @@ def create_booking():
     if g.account["role"] == "passenger":
         if new_passenger or (passenger_id and str(passenger_id) != str(g.account["passenger_id"])):
             return jsonify(error="You can only book for your own account."), 403
-        passenger_id = g.account["passenger_id"]
+        return jsonify(error="Complete passenger checkout from the review screen."), 409
     if not passenger_id and not new_passenger:
         raise ValueError("Select an existing passenger or enter new passenger details.")
 
@@ -969,11 +947,18 @@ def create_booking():
         # Lock the schedule row so two concurrent users cannot overbook
         cursor.execute(
             """
-            SELECT ts.schedule_id, ts.available_seats, ts.status, tc.base_fare,
+            SELECT ts.schedule_id, ts.status, tc.base_fare, tc.class_code,t.train_type,
+                   f.reservation,f.superfast,f.gst,f.convenience,
+                   EXISTS(SELECT 1 FROM schedule_coaches sc WHERE sc.schedule_id=ts.schedule_id)
+                   OR EXISTS(SELECT 1 FROM quota_inventory q WHERE q.schedule_id=ts.schedule_id) AS managed,
+                   ts.available_seats - (SELECT COALESCE(SUM(h.quantity),0) FROM seat_holds h
+                   WHERE h.schedule_id=ts.schedule_id AND h.state='active'
+                   AND h.expires_at>UTC_TIMESTAMP(6)) AS available_seats,
                    TIMESTAMP(ts.journey_date, t.departure_time) AS departure_at
             FROM train_schedules ts
             INNER JOIN train_classes tc ON ts.class_id = tc.class_id
             INNER JOIN trains t ON ts.train_id = t.train_id
+            LEFT JOIN fare_components f ON f.schedule_id=ts.schedule_id AND f.quota=''
             WHERE ts.schedule_id = %s
             FOR UPDATE
             """,
@@ -986,6 +971,8 @@ def create_booking():
             raise DatabaseError("Cannot book seats on a cancelled train schedule.", 400)
         if schedule["departure_at"].replace(tzinfo=IST) <= datetime.now(IST):
             raise DatabaseError("Booking has closed for this departure. Choose another train.", 400)
+        if schedule.get("managed"):
+            raise DatabaseError("Use passenger checkout to choose a coach and quota.",409)
         if schedule["available_seats"] < seats_booked:
             raise DatabaseError(
                 f"Only {schedule['available_seats']} seat(s) available; requested {seats_booked}.",
@@ -1003,7 +990,7 @@ def create_booking():
             if not cursor.fetchone():
                 raise DatabaseError("Selected passenger does not exist.", 404)
 
-        total_fare = round(float(schedule["base_fare"]) * seats_booked, 2)
+        total_fare = price(schedule, seats_booked, payment_mode)["total"]
         pnr = generate_code("PNR")
         txn_ref = generate_code("TXN")
 
@@ -1064,6 +1051,8 @@ def cancel_booking(pnr: str):
         booking = cursor.fetchone()
         if not booking:
             raise DatabaseError(f"Booking with PNR '{clean_pnr}' not found.", 404)
+        if g.account["role"] == "passenger" and departure_closed(cursor,booking["schedule_id"]):
+            raise DatabaseError("This train has departed. Online cancellation is closed.",409)
         if booking["booking_status"] == "Cancelled":
             raise DatabaseError("This ticket has already been cancelled.", 409)
 
@@ -1075,6 +1064,7 @@ def cancel_booking(pnr: str):
             "UPDATE train_schedules SET available_seats = available_seats + %s WHERE schedule_id = %s",
             (booking["seats_booked"], booking["schedule_id"]),
         )
+        restore_places(cursor,booking)
         cursor.execute(
             "UPDATE payments SET payment_status = 'Refunded' WHERE booking_id = %s",
             (booking["booking_id"],),

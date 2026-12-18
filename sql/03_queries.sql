@@ -1,5 +1,5 @@
 -- ============================================================================
--- Railway Reservation Management System (1BCS303)
+-- Railway Reservation Management System
 -- File: sql/03_queries.sql
 -- Purpose: Analytical, reporting, and transactional SQL queries
 --          (JOINs, Aggregates, Subqueries, EXPLAIN, and ACID Transactions).

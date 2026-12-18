@@ -1,5 +1,5 @@
 -- ============================================================================
--- Railway Reservation Management System (1BCS303)
+-- Railway Reservation Management System
 -- File: sql/02_seed_data.sql
 -- Purpose: Populates sample data for testing and local development.
 --          Uses CURDATE() offsets so schedules stay in the future.

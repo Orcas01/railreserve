@@ -1,0 +1,27 @@
+<dialog id="mail-settings" aria-labelledby="mail-title">
+  <div class="dialog-header">
+    <h2 id="mail-title">Email delivery</h2>
+    <button type="button" class="icon-close" data-close-dialog="mail-settings" aria-label="Close email settings">×</button>
+  </div>
+  <form id="mail-form" class="dialog-body" autocomplete="off">
+    <div id="mail-state" role="status">Checking connection…</div>
+    <div id="mail-fields" hidden>
+      <p>Send signup codes and recovery links through your Gmail account.</p>
+      <ol>
+        <li>Turn on <a target="_blank" rel="noopener noreferrer" href="https://myaccount.google.com/signinoptions/two-step-verification">2-Step Verification</a> in Google.</li>
+        <li>Create an <a target="_blank" rel="noopener noreferrer" href="https://myaccount.google.com/apppasswords">app password</a> named RailReserve.</li>
+        <li>Paste the 16 characters below. Keep your normal Google password private.</li>
+      </ol>
+      <div class="field"><label for="sender-address">Gmail address</label>
+        <input id="sender-address" name="address" type="email" required maxlength="120" autocomplete="off"></div>
+      <div class="field"><label for="sender-secret">Google app password</label>
+        <input id="sender-secret" name="password" type="password" required maxlength="80" autocomplete="new-password" spellcheck="false"></div>
+      <p class="muted">We’ll send one test email to this address. RailReserve saves the app password encrypted only if Gmail accepts the message.</p>
+    </div>
+    <p class="inline-error" role="alert" id="mail-error" hidden></p>
+    <div class="dialog-footer">
+      <button class="btn btn-danger" id="disconnect" type="button" hidden>Disconnect</button>
+      <button class="btn btn-primary" id="connect" type="submit" hidden>Connect &amp; send test</button>
+    </div>
+  </form>
+</dialog>

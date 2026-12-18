@@ -1,9 +1,8 @@
 <template id="arrival">
-  <div class="office arrival" inert aria-hidden="true">
-    <div class="hall">
-      {% with preview=true %}{% include 'partials/hall.html' %}{% endwith %}
-    </div>
-  </div>
+  <main id="main" tabindex="-1">
+    {% include 'partials/hall.html' %}
+  </main>
 </template>
 <button id="skip" class="button" hidden>Skip <span aria-hidden="true">→</span></button>
+<script defer src="/static/js/office.js"></script>
 <script defer src="/static/js/departure.js"></script>

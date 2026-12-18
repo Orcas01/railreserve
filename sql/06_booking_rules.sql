@@ -1,0 +1,8 @@
+-- Official guidance links. Recheck sources before changing a rule or its checked date.
+INSERT IGNORE INTO booking_rules(topic,summary,source_url,checked_on) VALUES
+('Cancellation and refund','Refund eligibility depends on ticket status and how early you cancel. Check the current cancellation window before changing your trip. RailReserve simulates a refund and does not transfer funds.','https://www.pib.gov.in/PressReleasePage.aspx?PRID=2244597&lang=1&reg=20','2026-12-18'),
+('ID proof','At least one named passenger on a reserved ticket must carry an accepted identity document. Travellers using a special quota or concession also need proof of eligibility.','https://contents.irctc.co.in/en/RailwayBoardCircularOnProofOfIdentity_16112021.pdf','2026-12-18'),
+('Child policy','Children under five can travel free without a separate berth. A reserved berth for them requires a paid ticket. Each traveller entered here requests a seat.','https://www.pib.gov.in/PressReleasePage.aspx?PRID=1852502&lang=2&reg=3','2026-12-18'),
+('Tatkal','A voluntarily cancelled confirmed Tatkal ticket normally receives no fare refund. Check the exceptions with IRCTC.','https://contents.irctc.co.in/hi/REFUND%20RULES%20wef%2012-Nov-15.pdf#page=6','2026-12-18'),
+('Chart preparation','The Ministry of Railways describes advance chart preparation 9 to 18 hours before departure. Check your PNR after charting for the final allocation.','https://www.pib.gov.in/PressReleasePage.aspx?PRID=2244597&lang=1&reg=20','2026-12-18'),
+('Luggage','Keep hand luggage light. Book heavy or bulky luggage separately for carriage in the luggage van.','https://ser.indianrailways.gov.in/ministry/custom/Citizen%20Charter/preview/1002','2026-12-18');
