@@ -120,8 +120,15 @@ input[type=password]+.reveal .strike { display:none }
   .office-title p { font-size:15px }
   .clock { width:54px }
 }
-.otp-hint{margin:14px 0;font-size:16px;color:#4d6074}
-.window form[data-mode="verify-code"] .resend{margin-right:16px}
-.window form[data-mode="signup"] [data-switch="send-code"]{margin:-5px 0 14px}
-.window input[name="otp"]{font-variant-numeric:tabular-nums;font-size:23px;letter-spacing:.28em}
-.window input[readonly]{background:#ecf4ee;color:#185f3b}
+.signup-progress { display:flex; gap:6px; margin-bottom:16px; font-size:15px; font-weight:700 }
+.signup-progress span { flex:1; color:#465b71; border-bottom:4px solid #cbd3da; padding-bottom:6px }
+[data-mode="signup"] .signup-progress span:first-child,
+[data-mode="verify-code"] .signup-progress span:last-child { color:var(--blue); border-color:var(--yellow) }
+[data-mode="verify-code"] .signup-progress span:first-child { color:#19623c; border-color:#23834f }
+.otp-hint { margin:12px 0 16px; font-size:16px; line-height:1.35; color:#40536a; overflow-wrap:anywhere }
+.otp-address { color:var(--blue) }
+.otp-actions { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin:0 0 16px; font-size:16px }
+.otp-actions .resend:disabled { text-decoration:none; color:#546679; cursor:default }
+.window input[name="otp"] { font-variant-numeric:tabular-nums; font-size:26px; height:54px; text-align:center; letter-spacing:.38em; padding-left:calc(12px + .38em) }
+.window form[data-mode="signup"] .field { margin-bottom:10px }
+.window form[data-mode="signup"] h2 { margin-bottom:14px }

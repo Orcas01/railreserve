@@ -18,12 +18,30 @@ function mountOffice(signal) {
   window.addEventListener("hashchange", updatePurpose, { signal });
   const labels = {
     login: ["", "Log in", "Signing in…"],
-    "send-code": ["Confirm your email", "Send email code", "Sending…"],
-    "verify-code": ["Check your inbox", "Verify code", "Verifying…"],
-    signup: ["Passenger details", "Create account", "Creating account…"],
+    signup: ["Create your account", "Send OTP", "Sending OTP…"],
+    "verify-code": ["Check your inbox", "Verify & sign in", "Creating account…"],
     forgot: ["Forgot password?", "Send reset link", "Sending…"],
     reset: ["Choose a new password", "Save password", "Saving…"],
   };
+
+  // Keep the pending form only in this page, never in a cookie or browser storage.
+  let pendingProfile, resendTimer;
+  function countdown(form, seconds) {
+    clearTimeout(resendTimer);
+    const resend = form.querySelector(".resend");
+    const deadline = Date.now() + seconds * 1000;
+    function tick() {
+      const left = Math.ceil((deadline - Date.now()) / 1000);
+      resend.disabled = left > 0;
+      resend.textContent = left > 0 ? "Resend in " + left + "s" : "Resend code";
+      if (left > 0) resendTimer = setTimeout(tick, 1000);
+    }
+    tick();
+  }
+  signal?.addEventListener("abort", () => {
+    clearTimeout(resendTimer);
+    pendingProfile = null;
+  });
 
   function reveal(form, show) {
     form.elements.password.type = show ? "text" : "password";
@@ -43,9 +61,15 @@ function mountOffice(signal) {
   }
 
   function showMode(form, mode) {
+    const editing = form.dataset.mode === "verify-code" && mode === "signup";
+    const password = editing ? pendingProfile?.password : "";
+    if (form.elements.otp && mode !== "verify-code") {
+      clearTimeout(resendTimer);
+      pendingProfile = null;
+      form.querySelector(".otp-address").textContent = "";
+    }
     form.dataset.mode = mode;
     if (form.elements.otp) form.elements.otp.value = "";
-    form.elements.email.readOnly = mode === "signup";
     form.querySelectorAll("[data-modes]").forEach((block) => {
       block.hidden = !block.dataset.modes.split(" ").includes(mode);
       block.querySelectorAll("input,select").forEach((input) => {
@@ -57,7 +81,7 @@ function mountOffice(signal) {
     title.textContent = labels[mode][0];
     title.hidden = !title.textContent;
     form.querySelector(".submit").textContent = labels[mode][1];
-    form.elements.password.value = "";
+    form.elements.password.value = password || "";
     form.elements.password.autocomplete = mode === "login" ? "current-password" : "new-password";
     form.elements.password.placeholder = mode === "login" ? "" : "At least 8 characters";
     reveal(form, false);
@@ -74,6 +98,7 @@ function mountOffice(signal) {
       counter.querySelector(".shutter").inert = active;
       form.inert = !active;
       if (!active) {
+        if (form.dataset.mode === "verify-code") showMode(form, "signup");
         form.elements.password.value = "";
         reveal(form, false);
       }
@@ -86,24 +111,37 @@ function mountOffice(signal) {
   async function submit(form, resend = false) {
     const button = form.querySelector(".submit");
     if (button.disabled) return;
-    const mode = resend ? "send-code" : form.dataset.mode;
-    const data = Object.fromEntries(new FormData(form));
-    if (resend) delete data.otp;
+    const mode = form.dataset.mode;
+    const endpoint =
+      resend || mode === "signup" ? "send-code" : mode === "verify-code" ? "signup" : mode;
+    let data = Object.fromEntries(new FormData(form));
+    if (resend) data = { role: "passenger", email: pendingProfile.email };
+    else if (mode === "verify-code") data = { ...pendingProfile, otp: data.otp };
     if (mode === "reset") data.token = resetToken;
     message(form, "");
     form.querySelectorAll("[aria-invalid]").forEach(clearError);
     button.disabled = true;
     form.setAttribute("aria-busy", "true");
-    button.textContent = labels[mode][2];
+    button.textContent = resend ? "Sending OTP…" : labels[mode][2];
     try {
-      const response = await fetch("/api/auth/" + mode, {
+      const response = await fetch("/api/auth/" + endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
+        signal,
       });
       const result = await response.json();
-      if (!response.ok) {
+      if (endpoint === "send-code" && (response.ok || result.code_pending)) {
+        if (!resend) pendingProfile = data;
+        showMode(form, "verify-code");
+        form.querySelector(".otp-address").textContent = pendingProfile.email.trim();
+        countdown(form, result.retry_after);
+        if (resend) message(form, "Check your inbox for the latest code.", true);
+        form.elements.otp.focus();
+      } else if (!response.ok) {
+        if (resend && result.retry_after) countdown(form, result.retry_after);
         const input = form.elements.namedItem(result.field);
+        if (mode === "verify-code" && input?.disabled) showMode(form, "signup");
         if (input && !input.disabled && input.type !== "hidden") {
           input.setAttribute("aria-invalid", "true");
           input.closest(".field").querySelector(".error").textContent = result.error;
@@ -112,19 +150,17 @@ function mountOffice(signal) {
           message(form, result.error);
         }
       } else if (result.redirect) {
+        pendingProfile = null;
+        clearTimeout(resendTimer);
         // Only transfer a booking intent. Never accept an arbitrary redirect URL.
-        const intent = /^#(bookings|pnr=[A-Za-z0-9]{1,12}|schedule=\d+&seats=[1-6])$/.test(location.hash);
+        const intent = /^#(bookings|pnr=[A-Za-z0-9]{1,12}|schedule=\d+&seats=[1-6])$/.test(
+          location.hash,
+        );
         const mailSettings = data.role === "admin" && location.hash === "#email";
         location.replace(result.redirect + (intent || mailSettings ? location.hash : ""));
         return;
       } else {
-        if (mode === "send-code") {
-          showMode(form, "verify-code");
-          form.elements.otp.focus();
-        } else if (mode === "verify-code") {
-          showMode(form, "signup");
-          form.elements.full_name.focus();
-        } else if (mode === "reset") {
+        if (mode === "reset") {
           history.replaceState(null, "", location.pathname + location.search);
           showMode(form, "login");
           form.elements.email.focus();
@@ -142,7 +178,8 @@ function mountOffice(signal) {
   for (const counter of counters) {
     const form = counter.querySelector("form");
     const selected = counter.dataset.counter === params.get("counter");
-    showMode(form, resetToken && selected ? "reset" : "login");
+    const signup = selected && form.elements.otp && params.get("mode") === "signup";
+    showMode(form, resetToken && selected ? "reset" : signup ? "signup" : "login");
     counter.querySelector(".sign").addEventListener("click", () => {
       selectCounter(counter.classList.contains("open") ? null : counter);
     });
@@ -160,7 +197,7 @@ function mountOffice(signal) {
     form.querySelectorAll("[data-switch]").forEach((link) =>
       link.addEventListener("click", () => {
         if (form.getAttribute("aria-busy") === "true") return;
-        showMode(form, link.dataset.switch === "signup" ? "send-code" : link.dataset.switch);
+        showMode(form, link.dataset.switch === "edit" ? "signup" : link.dataset.switch);
         form.querySelector("input:enabled:not([type=hidden])").focus();
       }),
     );

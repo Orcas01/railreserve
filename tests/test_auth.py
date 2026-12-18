@@ -162,7 +162,9 @@ def test_login_checks_role_and_password(client, monkeypatch):
 def test_recovery_failures(client, monkeypatch):
     monkeypatch.delenv("SMTP_HOST", raising=False)
     delivery = client.post("/api/auth/forgot", json={"email": "u@example.test", "role": "admin"})
-    assert delivery.status_code == 503 and "administrator" in delivery.json["error"]
+    assert delivery.status_code == 503 and "try again" in delivery.json["error"]
+    signup = client.post("/api/auth/send-code", json={"email": "u@example.test", "role": "passenger"})
+    assert signup.status_code == 503 and "admin" not in signup.json["error"]
     invalid = client.post("/api/auth/reset", json={"token": "not-valid", "password": "test-password"})
     assert invalid.status_code == 400
 
@@ -218,3 +220,37 @@ def test_anonymous_passenger_routes(client):
         assert client.get("/api/passenger/" + route).status_code == 401
     for route in ("search","coaches","review","hold","payment","release"):
         assert client.post("/api/passenger/" + route,json={}).status_code == 401
+
+
+def test_local_sender_setup_hides_credentials_and_requires_delivery(monkeypatch):
+    import delivery
+    from cryptography.fernet import Fernet
+    from unittest.mock import MagicMock
+    import smtplib
+
+    key = Fernet.generate_key()
+    monkeypatch.setenv("SMTP_HOST", delivery.GMAIL)
+    monkeypatch.setenv("SMTP_FROM", "")
+    monkeypatch.setenv("MAIL_ENCRYPTION_KEY", key.decode())
+    cursor = MagicMock()
+    cursor.fetchone.return_value = None
+
+    @contextmanager
+    def connection():
+        yield cursor
+
+    monkeypatch.setattr(delivery, "mailbox_db", connection)
+    send = MagicMock(side_effect=smtplib.SMTPAuthenticationError(535, b"Authentication failure"))
+    monkeypatch.setattr(delivery, "send_message", send)
+    runner = railway.app.test_cli_runner()
+    prompt = "sender@example.invalid\nxxxx yyyy zzzz aaaa\n"
+    rejected = runner.invoke(args=["connect-gmail"], input=prompt)
+    assert rejected.exit_code != 0 and "xxxx" not in rejected.output
+    assert all("INSERT" not in call.args[0] for call in cursor.execute.call_args_list)
+    send.side_effect = None
+    ok = runner.invoke(args=["connect-gmail"], input=prompt)
+    assert ok.exit_code == 0 and "xxxx" not in ok.output
+    message, settings = send.call_args.args
+    assert message["To"] == settings["address"] == "sender@example.invalid"
+    stored = cursor.execute.call_args.args[1][1]
+    assert Fernet(key).decrypt(stored) == b"xxxxyyyyzzzzaaaa"

@@ -252,3 +252,69 @@ def test_expired_signup_code(monkeypatch):
                 (auth.digest("address", address),),
             )
         assert client.post("/api/auth/verify-code", json=dict(**data, otp=code)).status_code == 409
+
+
+def test_passenger_signup_finishes_on_otp(monkeypatch):
+    """The passenger never needs a staff session. Two simultaneous submits yield one account."""
+    from app import app
+    import auth
+    import re
+    import secrets
+    from werkzeug.security import check_password_hash
+
+    with repo.transaction() as cur:
+        assert repo.one(cur, "SELECT DATABASE() db")["db"].endswith("test")
+    monkeypatch.setenv("SMTP_HOST", "mail.example.invalid")
+    monkeypatch.setenv("SMTP_FROM", "checks@example.invalid")
+    outbox = []
+    monkeypatch.setattr(auth, "send_message", lambda msg: outbox.append(msg))
+    profile = dict(
+        email=secrets.token_hex(10) + "@example.invalid",
+        role="passenger", age="31", gender="Other",
+        phone=str(10**10 + secrets.randbelow(10**10)),
+        password=secrets.token_hex(12), full_name="Registration Check"
+    )
+    send = "/api/auth/send-code"
+    signup = "/api/auth/signup"
+    client = app.test_client()
+    assert client.post(send, json={**profile, "password": "short"}).status_code == 400
+    assert not outbox
+    response = client.post(send, json=profile)
+    assert response.status_code == 200
+    assert outbox[0]["To"] == profile["email"]
+    code = re.search(r"\b[0-9]{6}\b", outbox[0].get_content()).group()
+    assert code not in response.text and profile["password"] not in outbox[0].get_content()
+    retry = client.post(send, json=profile)
+    assert retry.status_code == 429 and retry.json["code_pending"]
+    assert len(outbox) == 1
+    assert client.post(signup, json=profile).status_code == 403
+    assert client.post(signup, json={**profile, "otp": code, "role": "admin"}).status_code == 403
+    assert client.post(signup, json={**profile, "otp": code, "email": "changed@example.invalid"}).status_code == 409
+    wrong = str((int(code) + 1) % 1000000).zfill(6)
+    invalid = client.post(signup, json={**profile, "otp": wrong})
+    assert invalid.status_code == 400 and invalid.json["field"] == "otp"
+    with repo.transaction() as cur:
+        assert not repo.one(cur, "SELECT passenger_id FROM passengers WHERE email=%s", (profile["email"],))
+
+    barrier = Barrier(2)
+
+    def submit(_):
+        browser = app.test_client()
+        barrier.wait()
+        result = browser.post(signup, json={**profile, "otp": code})
+        if result.status_code == 201:
+            assert result.json["redirect"] == "/portal"
+            assert browser.get("/portal").status_code == 200
+            assert browser.get("/api/admin/email").status_code == 403
+        else:
+            assert browser.get("/portal").status_code == 302
+        return result.status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(submit, range(2))) == [201, 409]
+    with repo.transaction() as cur:
+        rows = repo.rows(cur, """SELECT role, password_hash FROM accounts
+                         JOIN passengers USING(passenger_id) WHERE email=%s""", (profile["email"],))
+        assert len(rows) == 1 and rows[0]["role"] == "passenger"
+        assert check_password_hash(rows[0]["password_hash"], profile["password"])
+    assert client.post("/api/auth/login", json=profile).status_code == 200

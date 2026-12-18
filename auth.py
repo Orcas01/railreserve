@@ -175,6 +175,24 @@ def check_registration(data):
     return validate_identity(data)
 
 
+def validate_profile(data):
+    invalid = check_registration(data)
+    if invalid:
+        return invalid
+    name, phone = data.get("full_name", ""), data.get("phone", "")
+    password, age = data.get("password", ""), data.get("age", "")
+    if not 1 <= len(name) <= 100:
+        return error("Enter your full name.", "full_name")
+    if not re.fullmatch(r"\+?[0-9]{7,14}", phone):
+        return error("Enter 7 to 14 digits, with an optional +.", "phone")
+    if not re.fullmatch(r"[0-9]{1,3}", age) or not 1 <= int(age) <= 120:
+        return error("Enter an age between 1 and 120.", "age")
+    if data.get("gender") not in ("Male", "Female", "Other"):
+        return error("Select a gender.", "gender")
+    if not 8 <= len(password) <= 128:
+        return error("Use 8 to 128 characters.", "password")
+
+
 def allow_send(cur, bucket, maximum):
     cur.execute(
         """INSERT INTO signup_limits(bucket,reset_at,sends)
@@ -192,14 +210,12 @@ def allow_send(cur, bucket, maximum):
 @auth.post("/api/auth/send-code")
 def send_code():
     data = fields()
-    invalid = check_registration(data)
+    # Older clients and resends request a code using just the email address.
+    invalid = validate_profile(data) if "full_name" in data else check_registration(data)
     if invalid:
         return invalid
     if not sender():
-        return error(
-            "Email verification is not configured. Contact the administrator to enable signup.",
-            status=503,
-        )
+        return error("We can't send verification codes right now. Please try again later.", status=503)
     email = data["email"].lower()
     key = digest("address", email)
     code = f"{secrets.randbelow(1000000):06d}"
@@ -212,17 +228,29 @@ def send_code():
         cur.execute("SELECT passenger_id FROM passengers WHERE email=%s", (email,))
         if cur.fetchone():
             return error("This address is registered. Sign in or reset your password.", "email", 409)
+        if "full_name" in data:
+            cur.execute("SELECT passenger_id FROM passengers WHERE phone=%s", (data["phone"],))
+            if cur.fetchone():
+                return error("This phone number is already registered.", "phone", 409)
         if not allow_send(cur, key, 5):
             return error("Email limit reached. Try again in an hour.", status=429)
         cur.execute(
-            """SELECT issued_at>UTC_TIMESTAMP(6)-INTERVAL 60 SECOND recent
+            """SELECT 60-TIMESTAMPDIFF(SECOND, issued_at, UTC_TIMESTAMP(6)) AS wait_seconds,
+                              verified, attempts
                        FROM signup_codes WHERE email_key=%s FOR UPDATE""",
             (key,),
         )
         old = cur.fetchone()
-        if old and old["recent"]:
+        if old and old["wait_seconds"] > 0:
             cur.execute("UPDATE signup_limits SET sends=sends-1 WHERE bucket=%s", (key,))
-            return error("Wait one minute before requesting another code.", status=429)
+            return (
+                jsonify(
+                    error="A code was requested recently. Check your inbox before requesting another.",
+                    retry_after=old["wait_seconds"],
+                    code_pending=not old["verified"] and old["attempts"] < 5,
+                ),
+                429,
+            )
         cur.execute(
             """INSERT INTO signup_codes(email_key,challenge,issued_at,expires_at)
                        VALUES (%s,%s,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)+INTERVAL 10 MINUTE)
@@ -247,7 +275,31 @@ def send_code():
         return error(
             "We couldn't send your code. Check the email address or try again later.", status=503
         )
-    return jsonify(message="We sent a six-digit code. It expires in 10 minutes.")
+    return jsonify(message="We sent a six-digit code. It expires in 10 minutes.", retry_after=60)
+
+
+def check_code(cur, email, code):
+    """Lock the challenge until it is consumed or a failed attempt is recorded."""
+    key = digest("address", email)
+    cur.execute(
+        """SELECT challenge,attempts FROM signup_codes WHERE email_key=%s
+                 AND verified=FALSE AND expires_at>UTC_TIMESTAMP(6) FOR UPDATE""",
+        (key,),
+    )
+    row = cur.fetchone()
+    if not row or row["attempts"] >= 5:
+        return error("Code expired or used. Request a new one.", "otp", 409)
+    if not secrets.compare_digest(row["challenge"], digest("signup", email + "\0" + code)):
+        cur.execute("UPDATE signup_codes SET attempts=attempts+1 WHERE email_key=%s", (key,))
+        return error(
+            (
+                "Incorrect code. Check the latest email."
+                if row["attempts"] < 4
+                else "Too many attempts. Request a new code."
+            ),
+            "otp",
+            400,
+        )
 
 
 @auth.post("/api/auth/verify-code")
@@ -262,25 +314,9 @@ def verify_code():
     email = data["email"].lower()
     key = digest("address", email)
     with transaction() as cur:
-        cur.execute(
-            """SELECT challenge,attempts FROM signup_codes WHERE email_key=%s
-                     AND verified=FALSE AND expires_at>UTC_TIMESTAMP(6) FOR UPDATE""",
-            (key,),
-        )
-        row = cur.fetchone()
-        if not row or row["attempts"] >= 5:
-            return error("Code expired or used. Request a new one.", "otp", 409)
-        if not secrets.compare_digest(row["challenge"], digest("signup", email + "\0" + code)):
-            cur.execute("UPDATE signup_codes SET attempts=attempts+1 WHERE email_key=%s", (key,))
-            return error(
-                (
-                    "Incorrect code. Check the latest email."
-                    if row["attempts"] < 4
-                    else "Too many attempts. Request a new code."
-                ),
-                "otp",
-                400,
-            )
+        invalid = check_code(cur, email, code)
+        if invalid:
+            return invalid
         # The OTP is consumed now. Only this browser can use the short-lived grant.
         grant = secrets.token_urlsafe(32)
         cur.execute(
@@ -295,43 +331,41 @@ def verify_code():
 @auth.post("/api/auth/signup")
 def sign_up():
     data = fields()
-    if data.get("role") != "passenger":
-        return error("Only passengers can register here.", status=403)
-    name, phone = data.get("full_name", ""), data.get("phone", "")
-    password, age = data.get("password", ""), data.get("age", "")
-    if not 1 <= len(name) <= 100:
-        return error("Enter your full name.", "full_name")
-    invalid = validate_identity(data)
+    invalid = validate_profile(data)
     if invalid:
         return invalid
-    if not re.fullmatch(r"\+?[0-9]{7,14}", phone):
-        return error("Enter 7 to 14 digits, with an optional +.", "phone")
-    if not re.fullmatch(r"[0-9]{1,3}", age) or not 1 <= int(age) <= 120:
-        return error("Enter an age between 1 and 120.", "age")
-    if data.get("gender") not in ("Male", "Female", "Other"):
-        return error("Select a gender.", "gender")
-    if not 8 <= len(password) <= 128:
-        return error("Use 8 to 128 characters.", "password")
+    email = data["email"].lower()
+    otp = data.get("otp")
     grant = session.get("signup_grant")
-    if not grant:
+    if otp is None and not grant:
         return error("Verify your email before creating an account.", status=403)
-    password_hash = generate_password_hash(password)
+    if otp is not None and not re.fullmatch("[0-9]{6}", otp):
+        return error("Enter all six digits.", "otp")
+    key = digest("address", email)
     try:
         with transaction() as cur:
-            cur.execute(
-                """DELETE FROM signup_codes WHERE email_key=%s AND verified=TRUE
-                           AND challenge=%s AND expires_at>UTC_TIMESTAMP(6)""",
-                (digest("address", data["email"].lower()), digest("grant", grant)),
-            )
-            if cur.rowcount != 1:
-                return error("Verification expired. Request a fresh code.", status=403)
+            if otp is not None:
+                invalid = check_code(cur, email, otp)
+                if invalid:
+                    return invalid
+                cur.execute("DELETE FROM signup_codes WHERE email_key=%s", (key,))
+            else:
+                # Support a verified browser that used the original email-first flow.
+                cur.execute(
+                    """DELETE FROM signup_codes WHERE email_key=%s AND verified=TRUE
+                               AND challenge=%s AND expires_at>UTC_TIMESTAMP(6)""",
+                    (key, digest("grant", grant)),
+                )
+                if cur.rowcount != 1:
+                    return error("Verification expired. Request a fresh code.", status=403)
+            password_hash = generate_password_hash(data["password"])
             # Never attach an existing passenger's bookings to a new registration.
             cur.execute(
                 """
                 INSERT INTO passengers (full_name,email,phone,age,gender)
                 VALUES (%s,%s,%s,%s,%s)
             """,
-                (name, data["email"], phone, int(age), data["gender"]),
+                (data["full_name"], email, data["phone"], int(data["age"]), data["gender"]),
             )
             cur.execute(
                 """
@@ -396,7 +430,7 @@ def forgot():
     if invalid:
         return invalid
     if not sender():
-        return error("Email delivery is off. Ask your local administrator for a reset link.", status=503)
+        return error("We can't send reset emails right now. Please try again later.", status=503)
     recovery = reset_link(data["role"], data["email"])
     if recovery:
         try:

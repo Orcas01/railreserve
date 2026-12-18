@@ -19,6 +19,11 @@
       <div class="window">
         <form id="{{role}}-form" data-mode="login" novalidate inert aria-labelledby="{{role}}-label">
           <input type="hidden" name="role" value="{{role}}">
+          {% if role == 'passenger' %}
+          <div class="signup-progress" data-modes="signup verify-code" aria-hidden="true">
+            <span>1 &nbsp; Your details</span><span>2 &nbsp; Email OTP</span>
+          </div>
+          {% endif %}
           <h2 hidden tabindex="-1"></h2>
           {% macro field(name,label,mode,kind="text",autocomplete="off",attrs="") -%}
           <div class="field" data-modes="{{mode}}">
@@ -43,12 +48,14 @@
           {% if role == 'passenger' %}
           {{ field('full_name','Full name','signup','text','name','maxlength=100') }}
           {% endif %}
-          {{ field('email','Email address','login signup forgot send-code verify-code','email','username','maxlength=120') }}
+          {{ field('email','Email address','login signup forgot','email','username','maxlength=120') }}
           {% if role == 'passenger' %}
-          <p class="otp-hint" data-modes="send-code">We'll send a one-time code to confirm this email before creating an account.</p>
-          {{ field('otp','Email verification code','verify-code','text','one-time-code','inputmode=numeric maxlength=6 pattern=[0-9]{6}') }}
-          <button type="button" data-modes="verify-code" class="link resend">Send a new code</button>
-          <button type="button" data-modes="signup verify-code" class="link" data-switch="send-code">Use another email</button>
+          <p class="otp-hint" data-modes="verify-code">Enter the code sent to <strong class="otp-address"></strong>. It expires in 10 minutes.</p>
+          {{ field('otp','6-digit OTP','verify-code','text','one-time-code','inputmode=numeric maxlength=6 pattern=[0-9]{6}') }}
+          <div class="otp-actions" data-modes="verify-code">
+            <button type="button" class="link resend">Resend code</button>
+            <button type="button" class="link" data-switch="edit">Edit details</button>
+          </div>
           {{ field('phone','Phone number','signup','tel','tel','maxlength=15') }}
           <div class="pair" data-modes="signup">
             {{ field('age','Age','signup','number','off','min=1 max=120') }}
@@ -57,15 +64,17 @@
           {% endif %}
           {{ field('password','Password','login signup reset','password','current-password','maxlength=128') }}
           <button type="button" class="link forgot" data-switch="forgot" data-modes="login">Forgot password?</button>
+          {% if role == 'passenger' %}
+          <p class="otp-hint" data-modes="signup">We'll email you a one-time code. Verify it to create your account and sign in.</p>
+          {% endif %}
           <p class="result" role="status" aria-live="polite"></p>
           <button class="button submit">Log in</button>
           {% if role == 'passenger' %}
-          <button type="button" class="link switch" data-modes="send-code" data-switch="verify-code">I already have a code</button>
           <p data-modes="login" class="switch">New to RailReserve? <button class="link" type="button" data-switch="signup">Sign up</button></p>
           {% else %}
           <p data-modes="login" class="internal">For authorized staff only</p>
           {% endif %}
-          <button class="link switch" data-modes="signup forgot reset send-code verify-code" type="button" data-switch="login">Back to login</button>
+          <button class="link switch" data-modes="signup forgot reset verify-code" type="button" data-switch="login">Back to login</button>
         </form>
         <button class="shutter" aria-controls="{{role}}-form">
           <span class="emblem">

@@ -15,7 +15,7 @@ from mysql.connector import Error as MySQLError
 
 import auth
 from fares import price
-from delivery import email_admin
+from delivery import email_admin, setup_gmail
 from passenger import passenger, init_portal
 from passenger_repository import restore_places, PNR_DETAILS_SQL, departure_closed
 from db import DatabaseError, get_connection, serialize_rows, translate_mysql_error
@@ -24,6 +24,7 @@ app = Flask(__name__)
 auth.configure(app)
 app.register_blueprint(passenger)
 app.register_blueprint(email_admin)
+app.cli.add_command(setup_gmail)
 app.cli.add_command(init_portal)
 
 IST = timezone(timedelta(hours=5, minutes=30))

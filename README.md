@@ -109,7 +109,8 @@ On the landing page, **Login** starts the train and plays synthesized sound when
 
 Open `/` for the station, `/login` for both counters, or `/login?counter=passenger` for passenger sign-in. The local Mac launcher uses port 5001. Set `CONTACT_URL` to a help address (including `mailto:`) or support page. It defaults to the project's issue tracker.
 
-- A new passenger first confirms their email with a six-digit code. Verification is required before the server creates their passenger profile and account together. Each email has a 60-second resend delay and at most five code attempts. Existing logins work without mail delivery. Existing sample passenger records have no credentials. A matching email or phone blocks registration to prevent taking over earlier bookings.
+- Open **Passenger → Sign up** or go directly to `/login?counter=passenger&mode=signup`. Fill in your details and choose **Send OTP**. Enter the six-digit code and choose **Verify & sign in**. RailReserve consumes the code and creates both the passenger profile and account in one transaction, then signs you in automatically. No staff approval is involved.
+- Codes expire after 10 minutes. Each code allows five attempts, with 60 seconds between sends. Existing logins work without email delivery. Existing sample passenger records have no credentials. A matching email or phone blocks registration to protect earlier bookings.
 - The passenger portal at `/portal` supports booking up to six seats, reprinting e-tickets, checking PNRs and cancelling the signed-in passenger's bookings. Payments are simulated.
 - Administrators can access management, reports and all bookings. Create an administrator locally using the command below. Use a private password when prompted. No demo administrator is installed.
 
@@ -117,7 +118,7 @@ Open `/` for the station, `/login` for both counters, or `/login?counter=passeng
 python -m flask --app app create-admin admin@example.com
 ```
 
-### Connect Gmail
+### One-time sender setup for the site owner
 
 Keep `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465` and leave `SMTP_FROM`, `SMTP_USER` and `SMTP_PASSWORD` blank to use the administrator connection form. Generate a separate encryption key for `MAIL_ENCRYPTION_KEY` in your private `.env`. Restart the server after changing environment variables.
 
@@ -125,7 +126,15 @@ Keep `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465` and leave `SMTP_FROM`, `SMTP_US
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-From localhost or an HTTPS deployment, sign in at the admin counter and choose **Overview → Connect Gmail**. Turn on [2-Step Verification](https://myaccount.google.com/signinoptions/two-step-verification) and generate a [Google app password](https://myaccount.google.com/apppasswords). Enter your address and app password in RailReserve, then choose **Connect & send test**. Google must accept the test message before RailReserve saves the encrypted credential. The same connection handles passenger signup and recovery. Keep `PUBLIC_URL` set to the address your users can reach. Avoid entering secrets in the terminal command history or committing `.env`.
+On the sending Google account, turn on [2-Step Verification](https://myaccount.google.com/signinoptions/two-step-verification) and create a [Google app password](https://myaccount.google.com/apppasswords) named RailReserve. With MySQL running, double-click **Connect Gmail.command** in Finder on a Mac using the project's `.venv`. On any platform you can also run the following from the project folder with the virtual environment activated.
+
+```bash
+python -m flask --app app connect-gmail
+```
+
+Enter the sender address and paste the app password at the hidden prompt. The setup runs locally without a RailReserve account. Google must accept a test message to the sender before RailReserve saves the encrypted credential. All passengers can then receive signup codes and recovery links automatically. Keep `PUBLIC_URL` set to the address your users can reach. Keep secrets out of terminal command history and Git.
+
+An existing administrator can also manage the sender in **Overview → Connect Gmail** from localhost or an HTTPS deployment.
 
 To disconnect, open the same panel, select **Disconnect** and revoke the app password in Google. If your account doesn't support app passwords, consult [Google's account requirements](https://support.google.com/accounts/answer/185833).
 
